@@ -1,6 +1,7 @@
 # M5StickC (original) as a Claude Code dashboard.
 # buddy.h must be in the same folder. Secrets: wifi_ssid, wifi_password, mqtt_user, mqtt_password.
 substitutions:
+  broker_ip: 192.168.6.134    # change to the address of your MQTT broker
   pet: cat
   clock_after: "60000"     # ms with no session before showing the clock
   off_after: "1800000"     # ms with no session before turning the screen off
@@ -44,7 +45,7 @@ time:
     timezone: ${timezone}
 
 mqtt:
-  broker: 192.168.6.134
+  broker: ${broker_ip}
   username: !secret mqtt_user
   password: !secret mqtt_password
   discovery: false
