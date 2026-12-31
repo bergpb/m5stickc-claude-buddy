@@ -96,7 +96,7 @@ Choose one:
 
 #### With Kubernetes
 
-You need `kubectl`, MetalLB and the `local-path` storage class that comes with k3s.
+You need `kubectl`, `openssl`, MetalLB and the `local-path` storage class that comes with k3s.
 
 Set `metallb.io/loadBalancerIPs` in `kubernetes/service.yaml` to a free address in your MetalLB pool. Then create the passwords:
 
@@ -152,8 +152,11 @@ listener 1883
 allow_anonymous false
 password_file /etc/mosquitto/passwd
 acl_file /etc/mosquitto/acl
+persistence true
+persistence_location /var/lib/mosquitto/
 EOF
 
+sudo install -d -o mosquitto -g mosquitto /var/lib/mosquitto    # keeps the last state across restarts
 sudo chown mosquitto:mosquitto /etc/mosquitto/passwd /etc/mosquitto/acl
 sudo chmod 640 /etc/mosquitto/passwd /etc/mosquitto/acl
 ```
