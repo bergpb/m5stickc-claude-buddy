@@ -4,7 +4,6 @@
 #   claude-stick.sh status   called by the statusLine
 #   claude-stick.sh install  registers the hooks in ~/.claude/settings.json
 # Broker, user and password go in ~/.config/mosquitto_pub (one option per line).
-# CLAUDE_STICK_HINT=0 publishes only the tool name, without the command.
 umask 077
 PREFIX=${CLAUDE_STICK_TOPIC:-claude}
 DIR=${XDG_RUNTIME_DIR:-/tmp/claude-stick-$UID}/claude-stick
@@ -19,10 +18,8 @@ publish_state() {
   find "$DIR/s" -name '*.json' -mmin +720 -delete 2>/dev/null
   local c; c=$(cat "$DIR/count.json" 2>/dev/null); [ -n "$c" ] || c='{}'
   local out; out=$(cat "$DIR"/s/*.json 2>/dev/null | jq -sc --argjson c "$c" '
-    ([.[] | select(.s == "wait" and .tool != "")] | sort_by(.t) | first) as $p |
     {total: length, run: map(select(.s == "run")) | length, wait: map(select(.s == "wait")) | length,
-     tool: ($p.tool // ""), hint: ($p.hint // ""), since: ($p.t // 0),
-     heart: ($c.heart // 0), done: ($c.done // 0), ts: (now | floor)}')
+     ask: ($c.ask // 0), heart: ($c.heart // 0), done: ($c.done // 0), ts: (now | floor)}')
   flock -u 9
   printf '%s' "$out" | pub state
 }
@@ -36,33 +33,30 @@ hook() {
   exec 9>"$DIR/lock"; flock -w 2 9 || return 0
   old=$(cat "$f" 2>/dev/null); [ -n "$old" ] || old='{"s":"none"}'
   if [ "$ev" = SessionEnd ]; then rm -f "$f"; else
-    new=$(jq -c --argjson o "$old" --arg h "${CLAUDE_STICK_HINT:-1}" '
-      def clean: gsub("\\s+"; " ") | if length > 75 then .[:72] + "..." else . end;
-      def idle: {s: "idle", t: (now | floor), tool: "", hint: ""};
+    new=$(jq -c --argjson o "$old" '
+      def idle: {s: "idle"};
       def busy: idle + {s: "run", t0: ($o.t0 // (now | floor))};
       (now | floor) as $now | (.agent_id // "") as $ag |
       if .hook_event_name == "SessionStart" then (if $o.s == "none" then idle else $o end)
       elif .hook_event_name == "UserPromptSubmit" then busy + {t0: $now}
       elif .hook_event_name == "PermissionRequest" then
-        {s: "wait", t: $now, t0: ($o.t0 // $now), ag: $ag, tool: .tool_name,
-         hint: (if $h == "0" then "" else (.tool_input | (.command // .file_path // .url // .pattern // tojson) | tostring | clean) end)}
+        # no hook tells when you approve, so this is a one-time alert and the session stays active
+        (if $o.s == "idle" and $ag != "" then $o else busy end) + {ask: true, t: $now, tool: .tool_name, ag: $ag}
       elif .hook_event_name == "Notification" then
-        if $o.s == "wait" and $o.tool != "" then $o
-        else {s: "wait", t: $now, t0: ($o.t0 // $now), ag: "",
-              tool: (if .notification_type == "idle_prompt" then "" else "Claude" end), hint: ((.message // "") | clean)} end
+        if .notification_type == "permission_prompt" then $o    # PermissionRequest already alerted
+        else {s: "wait", t0: ($o.t0 // $now)} end
       elif (.hook_event_name | startswith("PostToolUse")) then
-        if $o.s == "wait" and ($o.ag // "") != $ag then $o
-        elif $o.s == "idle" and $ag != "" then $o
-        else busy + {heart: ($o.s == "wait" and $o.tool != "" and .hook_event_name == "PostToolUse" and $now - $o.t < 5)} end
+        if $ag != "" and ($o.s == "idle" or $o.s == "wait") then $o
+        else busy + {heart: (.hook_event_name == "PostToolUse" and $o.tool == .tool_name and $o.ag == $ag and $now - $o.t < 5)} end
       elif .hook_event_name == "Stop" then idle + {done: ($o.t0 != null and $now - $o.t0 >= 30)}
       else idle end' <<<"$in") || return 0
-    # heart/done are counters: the Stick animates when the number changes
-    if [[ $new == *'"heart":true'* || $new == *'"done":true'* ]]; then
+    # ask/heart/done are counters: the Stick animates when the number changes
+    if [[ $new == *'"ask":true'* || $new == *'"heart":true'* || $new == *'"done":true'* ]]; then
       local c; c=$(cat "$DIR/count.json" 2>/dev/null); [ -n "$c" ] || c='{}'
-      jq -c --argjson n "$new" '.heart = (.heart // 0) + (if $n.heart then 1 else 0 end) | .done = (.done // 0) + (if $n.done then 1 else 0 end)' \
+      jq -c --argjson n "$new" '.ask = (.ask // 0) + (if $n.ask then 1 else 0 end) | .heart = (.heart // 0) + (if $n.heart then 1 else 0 end) | .done = (.done // 0) + (if $n.done then 1 else 0 end)' \
         <<<"$c" >"$DIR/count.tmp" && mv "$DIR/count.tmp" "$DIR/count.json"
     fi
-    printf '%s' "$new" | jq -c 'del(.heart, .done)' >"$f"
+    printf '%s' "$new" | jq -c 'del(.ask, .heart, .done)' >"$f"
     # after an ordinary tool nothing changes on screen: do not publish
     [[ $ev == PostToolUse* && $old == *'"s":"run"'* && $new != *'"heart":true'* ]] && return 0
   fi
@@ -104,6 +98,6 @@ case ${1:-} in
   publish) publish_state ;;
   publish-usage) exec 8>"$DIR/pubu.lock"; flock -w 5 8 && pub usage <"$DIR/usage.json" ;;
   install) install ;;
-  *) sed -n '2,8p' "$0" ;;
+  *) sed -n '2,6p' "$0" ;;
 esac
 

@@ -1110,13 +1110,12 @@ inline int buddy_index(const char *name) {
 static const uint8_t BUDDY_FONT[] = {0,0,0,0,0,0,0,95,0,0,0,7,0,7,0,20,127,20,127,20,36,42,127,42,18,35,19,8,100,98,54,73,86,32,80,0,8,7,3,0,0,28,34,65,0,0,65,34,28,0,42,28,127,28,42,8,8,62,8,8,0,128,112,48,0,8,8,8,8,8,0,0,96,96,0,32,16,8,4,2,62,81,73,69,62,0,66,127,64,0,114,73,73,73,70,33,65,73,77,51,24,20,18,127,16,39,69,69,69,57,60,74,73,73,49,65,33,17,9,7,54,73,73,73,54,70,73,73,41,30,0,0,20,0,0,0,64,52,0,0,0,8,20,34,65,20,20,20,20,20,0,65,34,20,8,2,1,89,9,6,62,65,93,89,78,124,18,17,18,124,127,73,73,73,54,62,65,65,65,34,127,65,65,65,62,127,73,73,73,65,127,9,9,9,1,62,65,65,81,115,127,8,8,8,127,0,65,127,65,0,32,64,65,63,1,127,8,20,34,65,127,64,64,64,64,127,2,28,2,127,127,4,8,16,127,62,65,65,65,62,127,9,9,9,6,62,65,81,33,94,127,9,25,41,70,38,73,73,73,50,3,1,127,1,3,63,64,64,64,63,31,32,64,32,31,63,64,56,64,63,99,20,8,20,99,3,4,120,4,3,97,89,73,77,67,0,127,65,65,65,2,4,8,16,32,0,65,65,65,127,4,2,1,2,4,64,64,64,64,64,0,3,7,8,0,32,84,84,120,64,127,40,68,68,56,56,68,68,68,40,56,68,68,40,127,56,84,84,84,24,0,8,126,9,2,24,164,164,156,120,127,8,4,4,120,0,68,125,64,0,32,64,64,61,0,127,16,40,68,0,0,65,127,64,0,124,4,120,4,120,124,8,4,4,120,56,68,68,68,56,252,24,36,36,24,24,36,36,24,252,124,8,4,4,8,72,84,84,84,36,4,4,63,68,36,60,64,64,32,124,28,32,64,32,28,60,64,48,64,60,68,40,16,40,68,76,144,144,144,124,68,100,84,76,68,0,8,54,65,0,0,0,119,0,0,0,65,54,8,0,2,1,2,4,2};
 // ───────────── state (filled in by the YAML) ─────────────
 enum BuddyMood : uint8_t { M_SLEEP, M_IDLE, M_BUSY, M_WAIT, M_PARTY, M_HEART, M_COUNT };
-enum StickPage : uint8_t { PG_PET, PG_SESS, PG_REQ, PG_CLOCK, PG_COUNT };
+enum StickPage : uint8_t { PG_PET, PG_SESS, PG_CLOCK, PG_COUNT };
 
 struct Stick {
   // claude/state
   int total = 0, run = 0, wait = 0;
-  uint32_t since = 0, ts = 0;
-  std::string tool, hint;
+  uint32_t ts = 0;
   // claude/usage
   float h5 = 0, d7 = 0, ctx = 0, cost = 0;
   uint32_t r5 = 0, r7 = 0;
@@ -1132,29 +1131,25 @@ struct Stick {
   uint8_t page = PG_PET;
   bool screen = true;
   uint32_t tick = 0, ms = 0, busy_ms = 0, touch_ms = 0, mood_until = 0;
-  int n_heart = -1, n_done = -1;
+  int n_ask = -1, n_heart = -1, n_done = -1;
+  uint32_t blink_tick = -100;
   uint8_t flash = M_IDLE;
 
-  bool pending() const { return wait > 0 && !tool.empty(); }
-
-  void on_state(int t, int r, int w, const char *tl, const char *h, uint32_t s, uint32_t stamp, int heart, int done) {
-    bool was = pending();
-    uint32_t old = since;
-    total = t; run = r; wait = w; tool = tl; hint = h; since = s; ts = stamp;
+  void on_state(int t, int r, int w, uint32_t stamp, int ask, int heart, int done) {
+    total = t; run = r; wait = w; ts = stamp;
     if (total > 0) busy_ms = ms;
-    if (pending() && (!was || since != old)) page = PG_REQ;
-    else if (was && !pending() && page == PG_REQ) page = PG_PET;
-    else if (total > 0 && page == PG_CLOCK && ms - touch_ms > clock_after) page = PG_PET;
+    if (total > 0 && page == PG_CLOCK && ms - touch_ms > clock_after) page = PG_PET;
     // the first (retained) message only calibrates the counters
     if (n_done >= 0 && done != n_done) { flash = M_PARTY; mood_until = ms + 6000; }
     if (n_heart >= 0 && heart != n_heart) { flash = M_HEART; mood_until = ms + 5000; }
-    n_done = done; n_heart = heart;
+    if (n_ask >= 0 && ask != n_ask) { flash = M_WAIT; mood_until = ms + 6000; blink_tick = tick + 1; page = PG_PET; }
+    n_done = done; n_heart = heart; n_ask = ask;
   }
 
   // call every 200 ms; epoch = 0 until the clock has synced
   void step(uint32_t millis, uint32_t epoch) {
     ms = millis; now = epoch; tick++;
-    if (now && ts && now > ts + 43200) { total = run = wait = 0; tool.clear(); }  // PC off for 12 h
+    if (now && ts && now > ts + 43200) { total = run = wait = 0; }  // PC off for 12 h
     if (total > 0) busy_ms = ms;
     uint32_t quiet = std::min(ms - busy_ms, ms - touch_ms);
     if (total == 0 && page != PG_CLOCK && quiet > clock_after) page = PG_CLOCK;
@@ -1164,7 +1159,11 @@ struct Stick {
   void button_a() { if (wake()) page = (page + 1) % PG_COUNT; }
   void button_b() { if (wake()) { pet = (pet + 1) % BUDDY_COUNT; page = PG_PET; } }
   bool wake() { bool on = screen; touch_ms = ms; screen = true; return on; }
-  bool led() const { return wait > 0 && tick % 5 == 0; }
+  // approval requested: 3 blinks. Waiting for your next message: blinks until you answer
+  bool led() const {
+    uint32_t n = tick - blink_tick;
+    return n < 12 ? n % 4 < 2 : wait > 0 && tick % 5 == 0;
+  }
 
   uint8_t mood() const {
     if (wait > 0) return M_WAIT;
@@ -1240,7 +1239,7 @@ template<class C, class D> void page_pet(D &it, const Stick &s, const Pal<C> &p)
     if (n > 99) st_text(it, 135, 15 + i * 30, u, c);
     else st_text(it, 135, 11 + i * 30, u, c, 2);
   }
-  if (s.wait > 0 && t % 4 < 2) st_text(it, 135, 63, "!!", p.yel, 2);
+  if (m == M_WAIT && t % 4 < 2) st_text(it, 135, 63, "!!", p.yel, 2);
 }
 
 template<class C, class D> void page_sess(D &it, const Stick &s, const Pal<C> &p) {
@@ -1265,29 +1264,6 @@ template<class C, class D> void page_sess(D &it, const Stick &s, const Pal<C> &p
   if (k) it.filled_rectangle(27, 59, k, 6, bar);
   snprintf(u, sizeof(u), "%d%%", k);
   st_right(it, 157, 58, u, p.white);
-}
-
-template<class C, class D> void page_req(D &it, const Stick &s, const Pal<C> &p) {
-  if (!s.pending()) {
-    st_text(it, 35, 28, "No pending", p.white, 1, 9);
-    st_text(it, 56, 44, "requests", p.dim);
-    return;
-  }
-  char u[16];
-  it.filled_rectangle(0, 0, 160, 12, p.yel);
-  st_text(it, 4, 2, "APPROVAL NEEDED", p.blk);
-  if (s.now && s.since) {
-    int d = std::max<int32_t>(0, (int32_t) (s.now - s.since));
-    if (d < 100) snprintf(u, sizeof(u), "%ds", d);
-    else if (d < 6000) snprintf(u, sizeof(u), "%dm", d / 60);
-    else snprintf(u, sizeof(u), "%dh", std::min(d / 3600, 99));
-    st_right(it, 157, 2, u, p.blk);
-  }
-  bool big = s.tool.size() <= 12;
-  st_text(it, 4, big ? 17 : 21, s.tool.c_str(), p.white, big ? 2 : 1, 0, std::min<int>(s.tool.size(), 25));
-  for (int i = 0; i < 3 && s.hint.size() > (size_t) i * 25; i++)
-    st_text(it, 4, 37 + i * 10, s.hint.c_str() + i * 25, p.white, 1, 0, std::min<int>(s.hint.size() - i * 25, 25));
-  st_text(it, 4, 67, s.wait <= 1 ? "" : "+ more in terminal", p.dim);
 }
 
 template<class C, class D> void page_clock(D &it, const Stick &s, const Pal<C> &p) {
@@ -1321,9 +1297,8 @@ template<class C, class D> void stick_draw(D &it, const Stick &s) {
   const Pal<C> p;
   switch (s.page) {
     case PG_SESS: page_sess<C>(it, s, p); break;
-    case PG_REQ: page_req<C>(it, s, p); break;
     case PG_CLOCK: page_clock<C>(it, s, p); break;
     default: page_pet<C>(it, s, p); return;
   }
-  for (int i = 0; i < PG_COUNT; i++) it.filled_rectangle(66 + i * 8, 77, 3, 3, i == s.page ? p.white : p.dark);
+  for (int i = 0; i < PG_COUNT; i++) it.filled_rectangle(70 + i * 8, 77, 3, 3, i == s.page ? p.white : p.dark);
 }
