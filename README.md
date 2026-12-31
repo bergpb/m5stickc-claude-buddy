@@ -14,7 +14,7 @@ It is built with ESPHome and MQTT, so it works with Claude Code in the terminal 
 flowchart LR
     A[Claude Code<br>hooks + statusLine] -->|claude-stick.sh| B[(Mosquitto<br>MQTT broker)]
     B -->|MQTT| C[M5StickC<br>ESPHome]
-    C <-->|native API| D[Home Assistant<br>clock, brightness, battery]
+    C <-->|native API| D[Home Assistant<br>brightness, battery]
 ```
 
 | File | Purpose |
@@ -68,7 +68,8 @@ Press B to switch between the 18 pets. The device remembers the one you choose.
 - Original M5StickC (not Plus or Plus2) and a USB-A to USB-C cable
 - 2.4 GHz Wi-Fi
 - An MQTT broker. [Step 2](#2-mqtt-broker) sets one up with or without Kubernetes
-- Optional: Home Assistant, for the clock and brightness control. To run without it, see [step 5](#5-home-assistant-optional)
+- Internet access for the M5StickC, because the clock is set from public NTP servers
+- Optional: Home Assistant, for brightness control. See [step 5](#5-home-assistant-optional)
 - On the computer running Claude Code: `bash`, `make`, `jq`, `flock` and `mosquitto_pub`
 - Claude Code 2.1.335 or later, for the `Interrupt` hook
 - ESPHome. Tested with 2026.12.3
@@ -233,7 +234,7 @@ make deploy DEVICE=DEVICE_IP    # if that name does not resolve
 
 To use Home Assistant, add the device through the ESPHome integration.
 
-The pet, sessions, usage and approval requests work without it, but the clock shows `--:--` and page 3 does not count the waiting time.
+Everything on the screen works without it. Home Assistant adds brightness control, the battery level and the buttons as entities.
 
 ## Configuration
 
@@ -244,6 +245,7 @@ At the top of `m5stick.yaml` (run `make deploy` after changing them):
 | `pet` | `cat` | Pet used on the first boot |
 | `clock_after` | `60000` | Milliseconds with no session before the clock |
 | `off_after` | `1800000` | Milliseconds with no session before the screen turns off |
+| `timezone` | `America/Fortaleza` | Time zone of the clock, as a [TZ database name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) |
 
 Environment variables read by `claude-stick.sh`:
 
@@ -277,6 +279,7 @@ Home Assistant entities: `Brightness`, `Screen`, `Battery`, `Chip temperature` (
 | `Permission denied` on `/dev/ttyUSB0` | Add your user to the `dialout` group and log in again |
 | Device does not power on or show up over USB | Use a USB-A to USB-C cable that carries data |
 | `Lookup error` from `mosquitto_pub` | The broker name does not resolve. Use its IP address |
+| Clock stays at `--:--` | The M5StickC cannot reach the NTP servers. Allow UDP port 123, or set `servers` under `time` in `m5stick.yaml` |
 | Usage stays at 0 | Wait for the first response, then check the `claude/usage` topic |
 | Pet never wakes up | Check the `claude/state` topic and open a new Claude Code session |
 | Wrong colors or shifted image | Check `color_order`, `invert_colors` and `dimensions` against this repository |
