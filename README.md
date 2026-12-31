@@ -287,3 +287,7 @@ If the case is opening or bulging, do not charge the device. The battery may be 
 - Power management: [realholgi/esphome-axp192](https://github.com/realholgi/esphome-axp192), downloaded at build time
 
 The MIT and BSD notices are at the top of `buddy.h` and must stay there.
+
+## License
+
+[MIT](LICENSE). The bundled pet artwork and font keep their own licenses, listed in [Credits](#credits).
