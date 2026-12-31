@@ -7,7 +7,7 @@ M5StickC (original, 80×160) that shows Claude Code status. Flow: Claude Code ho
 - `m5stick.yaml`: ESPHome config. Hardware, MQTT subscriptions, buttons, 200 ms loop.
 - `buddy.h`: header-only C++. License notices, pet frames, font, `Stick` state machine, drawing.
 - `claude-stick.sh`: `hook`, `status`, `install`, plus internal `publish` and `publish-usage`.
-- `kubernetes/`: broker manifests, one file per resource. Apply with kustomize (`-k`), and list new files in `kustomization.yaml`. The ACL is in `configmap.yaml` and the LoadBalancer IP in `service.yaml`. The `mosquitto-auth` Secret is not in the manifests: `broker-secret.sh` creates it.
+- `kubernetes/`: broker manifests, one file per resource. Apply with kustomize (`-k`), and list new files in `kustomization.yaml`. The ACL is in `configmap.yaml` (`README.md` has a copy for setups without Kubernetes, so update both) and the LoadBalancer IP in `service.yaml`. The `mosquitto-auth` Secret is not in the manifests: `broker-secret.sh` creates it.
 - `broker-secret.sh`: generates the MQTT passwords and writes them to the Secret, `~/.config/mosquitto_pub` and `secrets.yaml`. Never print the passwords or pass them as command arguments.
 - `Makefile`: check, build and deploy shortcuts. `make` lists them.
 - `docs/images/`: README images, rendered from `buddy.h`.

@@ -12,7 +12,7 @@ It is built with ESPHome and MQTT, so it works with Claude Code in the terminal 
 
 ```mermaid
 flowchart LR
-    A[Claude Code<br>hooks + statusLine] -->|claude-stick.sh| B[(Mosquitto<br>on kubernetes)]
+    A[Claude Code<br>hooks + statusLine] -->|claude-stick.sh| B[(Mosquitto<br>MQTT broker)]
     B -->|MQTT| C[M5StickC<br>ESPHome]
     C <-->|native API| D[Home Assistant<br>clock, brightness, battery]
 ```
@@ -67,7 +67,7 @@ Press B to switch between the 18 pets. The device remembers the one you choose.
 
 - Original M5StickC (not Plus or Plus2) and a USB-A to USB-C cable
 - 2.4 GHz Wi-Fi
-- An MQTT broker. The included Kubernetes manifests need `kubectl`, MetalLB and the `local-path` storage class that comes with k3s
+- An MQTT broker. [Step 2](#2-mqtt-broker) sets one up with or without Kubernetes
 - Optional: Home Assistant, for the clock and brightness control. To run without it, see [step 5](#5-home-assistant-optional)
 - On the computer running Claude Code: `bash`, `make`, `jq`, `flock` and `mosquitto_pub`
 - Claude Code 2.1.335 or later, for the `Interrupt` hook
@@ -88,7 +88,15 @@ sudo dnf install make mosquitto jq pipx # on Fedora
 
 ### 2. MQTT broker
 
-Skip this step if you already have a broker. In that case, create the users `claude` and `stick` with the permissions listed in the `acl` section of `kubernetes/configmap.yaml`.
+Choose one:
+
+- [With Kubernetes](#with-kubernetes), if you have a cluster.
+- [Without Kubernetes](#without-kubernetes), to run Mosquitto directly on a Linux computer.
+- **A broker you already have**, such as a Mosquitto container or the Home Assistant add-on. Create the users `claude` and `stick` with the permissions listed in the `acl` section of `kubernetes/configmap.yaml`, then go to step 3.
+
+#### With Kubernetes
+
+You need `kubectl`, MetalLB and the `local-path` storage class that comes with k3s.
 
 Set `metallb.io/loadBalancerIPs` in `kubernetes/service.yaml` to a free address in your MetalLB pool. Then create the passwords:
 
@@ -115,9 +123,59 @@ kubectl -n mqtt get pods             # must be 1/1 Running
 kubectl -n mqtt get svc mosquitto    # EXTERNAL-IP must not be <pending>
 ```
 
+#### Without Kubernetes
+
+Use a Linux computer that stays on and always has the same IP address. That address is the `BROKER_IP` in the next steps. On Debian and Ubuntu, install the packages `mosquitto` and `mosquitto-clients`.
+
+Create the two users. Each command asks you to choose a password:
+
+```bash
+sudo mosquitto_passwd -c /etc/mosquitto/passwd claude    # used by the computer running Claude Code
+sudo mosquitto_passwd /etc/mosquitto/passwd stick        # used by the M5StickC
+```
+
+Set what each user can do, and replace the Mosquitto configuration (if there is one already, it is kept as `mosquitto.conf.bak`):
+
+```bash
+sudo tee /etc/mosquitto/acl >/dev/null <<'EOF'
+user claude
+topic write claude/#
+
+user stick
+topic read claude/#
+topic readwrite m5stick-claude/#
+EOF
+
+sudo test ! -f /etc/mosquitto/mosquitto.conf || sudo cp -n /etc/mosquitto/mosquitto.conf /etc/mosquitto/mosquitto.conf.bak
+sudo tee /etc/mosquitto/mosquitto.conf >/dev/null <<'EOF'
+listener 1883
+allow_anonymous false
+password_file /etc/mosquitto/passwd
+acl_file /etc/mosquitto/acl
+EOF
+
+sudo chown mosquitto:mosquitto /etc/mosquitto/passwd /etc/mosquitto/acl
+sudo chmod 640 /etc/mosquitto/passwd /etc/mosquitto/acl
+```
+
+Start the broker:
+
+```bash
+sudo systemctl enable mosquitto
+sudo systemctl restart mosquitto
+systemctl status mosquitto    # must be active (running)
+```
+
+If the computer has a firewall, open port 1883 for your local network. On Fedora:
+
+```bash
+sudo firewall-cmd --permanent --add-port=1883/tcp
+sudo firewall-cmd --reload
+```
+
 ### 3. Claude Code hooks
 
-If you ran `make broker-secret`, `~/.config/mosquitto_pub` is ready. Check that its `-h` line has your broker address. If you use your own broker, create the file with one option per line:
+If you ran `make broker-secret`, `~/.config/mosquitto_pub` is ready. Check that its `-h` line has your broker address. Otherwise, create the file with one option per line:
 
 ```
 -h BROKER_IP
@@ -151,7 +209,7 @@ pipx install esphome
 cp -n secrets.yaml.example secrets.yaml    # -n keeps the file if it already exists
 ```
 
-Set `wifi_ssid` and `wifi_password` in `secrets.yaml`. If you use your own broker, also set `mqtt_user` and `mqtt_password`.
+Set `wifi_ssid` and `wifi_password` in `secrets.yaml`. If you did not run `make broker-secret`, also set `mqtt_user` to `stick` and `mqtt_password` to the password of that user.
 
 Set `mqtt.broker` in `m5stick.yaml` to your broker address. Flash over USB the first time:
 
