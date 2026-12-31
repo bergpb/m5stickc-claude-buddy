@@ -1,10 +1,10 @@
 # M5StickC Claude Buddy
 
-A desk companion for [Claude Code](https://code.claude.com/docs) running on the **original M5StickC** (80×160 screen). An ASCII pet shows what Claude is doing, and the screen tells you when an approval is waiting.
+A desk companion for [Claude Code](https://code.claude.com/docs) running on the **original M5StickC** (80×160 screen). An ASCII pet shows what Claude is doing, and it alerts you when an approval is needed.
 
 ![Demo](docs/images/demo.gif)
 
-It is built with ESPHome and MQTT, so it works with Claude Code in the terminal on Linux and integrates with Home Assistant. The device is **read-only**: it shows requests, and you answer them in the terminal.
+It is built with ESPHome and MQTT, so it works with Claude Code in the terminal on Linux and integrates with Home Assistant. The device is **read-only**: it tells you about requests, and you answer them in Claude Code.
 
 > Unofficial project, not affiliated with Anthropic.
 
@@ -41,13 +41,14 @@ Press A to go to the next page. Pages also change on their own:
 
 | When | What happens |
 |---|---|
-| An approval is requested | Opens page 3 |
-| The request is answered | Goes back to page 1, if page 3 is still open |
+| An approval is requested | Goes back to page 1 |
 | 1 min with no session and no button press | Opens the clock |
 | A session starts while the clock is showing | Goes back to page 1 |
 | 30 min with no session and no button press | Turns the screen off |
 
-The red LED blinks whenever Claude is waiting for you, for an approval or for your next message.
+When Claude asks for an approval, the red LED blinks 3 times and the pet shows "Needs you" for 6 seconds. The alert does not stay on, because Claude Code does not report when you approve.
+
+When Claude is waiting for your next message, the LED keeps blinking until you answer.
 
 Usage numbers turn yellow at 75% and red at 90%. The context bar turns yellow at 70% and red at 85%.
 
@@ -252,15 +253,13 @@ Environment variables read by `claude-stick.sh`:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `CLAUDE_STICK_HINT` | `1` | `0` publishes the tool name without the command |
 | `CLAUDE_STICK_TOPIC` | `claude` | MQTT topic prefix. Also change it in `m5stick.yaml` and in the broker ACL |
 
 Home Assistant entities: `Brightness`, `Screen`, `Battery`, `Chip temperature` (well above room temperature), `Button A` and `Button B`.
 
 ## Security
 
-- **Commands travel in plain text.** The first 75 characters of a pending command are published to MQTT and kept there until the state changes. They may contain secrets. Use `CLAUDE_STICK_HINT=0` to leave them out.
-- The broker has no TLS. Keep port 1883 inside your network.
+- The broker has no TLS, so messages travel in plain text. They contain session counts, usage, cost and the model name, but no commands. Keep port 1883 inside your network.
 - The `claude` user can only publish, to `claude/#`. The `stick` user can read `claude/#`, and read and write its own `m5stick-claude/#`.
 - Over-the-air updates have no password by default. Add `password:` under `- platform: esphome` in `ota:` to require one.
 - The API that Home Assistant uses is not encrypted, so other devices on your network can connect to the M5StickC. To require a key, create one with `openssl rand -base64 32`, save it in `secrets.yaml` as `api_encryption_key`, and add the `encryption` lines below under `api:` in `m5stick.yaml`. Home Assistant then asks for the key.

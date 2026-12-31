@@ -30,10 +30,9 @@ Both topics are retained. If you change a field, update `claude-stick.sh` and `m
 
 | Field | Meaning |
 |---|---|
-| `total`, `run`, `wait` | Session counts |
-| `tool`, `hint` | Oldest pending request. Empty `tool` means waiting for input, not approval |
-| `since`, `ts` | Request time and publish time, epoch seconds |
-| `heart`, `done` | Counters. The device animates when the number changes |
+| `total`, `run`, `wait` | Session counts. `wait` means waiting for input. A session that asks for approval stays in `run`, because no hook reports the approval |
+| `ts` | Publish time, epoch seconds |
+| `ask`, `heart`, `done` | Counters. The device animates when the number changes. `ask` goes up on every permission request |
 
 `claude/usage`: `h5`, `d7`, `ctx` (percent), `r5`, `r7` (reset time, epoch seconds), `cost` (USD), `model`.
 

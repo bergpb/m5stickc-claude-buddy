@@ -53,8 +53,8 @@ mqtt:
     - topic: claude/state
       then:
         - lambda: |-
-            stick.on_state(x["total"] | 0, x["run"] | 0, x["wait"] | 0, x["tool"] | "", x["hint"] | "",
-                           x["since"] | 0u, x["ts"] | 0u, x["heart"] | 0, x["done"] | 0);
+            stick.on_state(x["total"] | 0, x["run"] | 0, x["wait"] | 0, x["ts"] | 0u,
+                           x["ask"] | 0, x["heart"] | 0, x["done"] | 0);
     - topic: claude/usage
       then:
         - lambda: |-
