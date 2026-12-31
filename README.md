@@ -211,7 +211,7 @@ cp -n secrets.yaml.example secrets.yaml    # -n keeps the file if it already exi
 
 Set `wifi_ssid` and `wifi_password` in `secrets.yaml`. If you did not run `make broker-secret`, also set `mqtt_user` to `stick` and `mqtt_password` to the password of that user.
 
-Set `mqtt.broker` in `m5stick.yaml` to your broker address. Flash over USB the first time:
+Set `broker_ip`, at the top of `m5stick.yaml`, to your broker address. Flash over USB the first time:
 
 ```bash
 make deploy DEVICE=/dev/ttyUSB0
@@ -238,6 +238,7 @@ At the top of `m5stick.yaml` (run `make deploy` after changing them):
 
 | Substitution | Default | Meaning |
 |---|---|---|
+| `broker_ip` | `192.168.6.134` | Address of the MQTT broker. Change it to yours |
 | `pet` | `cat` | Pet used on the first boot |
 | `clock_after` | `60000` | Milliseconds with no session before the clock |
 | `off_after` | `1800000` | Milliseconds with no session before the screen turns off |
