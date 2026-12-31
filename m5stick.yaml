@@ -33,6 +33,7 @@ wifi:
 
 logger:
 api:
+  reboot_timeout: 0s    # do not restart when Home Assistant is not connected
 ota:
   - platform: esphome
 
