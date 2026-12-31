@@ -1,0 +1,72 @@
+# CLAUDE.md
+
+M5StickC (original, 80×160) that shows Claude Code status. Flow: Claude Code hooks → `claude-stick.sh` → MQTT → ESPHome firmware. See `README.md` for setup and usage.
+
+## Files
+
+- `m5stick.yaml`: ESPHome config. Hardware, MQTT subscriptions, buttons, 200 ms loop.
+- `buddy.h`: header-only C++. License notices, pet frames, font, `Stick` state machine, drawing.
+- `claude-stick.sh`: `hook`, `status`, `install`, plus internal `publish` and `publish-usage`.
+- `kubernetes/`: broker manifests, one file per resource. Apply with kustomize (`-k`), and list new files in `kustomization.yaml`. The ACL is in `configmap.yaml` and the LoadBalancer IP in `service.yaml`. The `mosquitto-auth` Secret is not in the manifests: `broker-secret.sh` creates it.
+- `broker-secret.sh`: generates the MQTT passwords and writes them to the Secret, `~/.config/mosquitto_pub` and `secrets.yaml`. Never print the passwords or pass them as command arguments.
+- `Makefile`: check, build and deploy shortcuts. `make` lists them.
+- `docs/images/`: README images, rendered from `buddy.h`.
+
+## Commands
+
+```bash
+make check          # validate the config and the script
+make build          # check, then compile
+make broker-diff    # review before applying
+```
+
+Ask before running `make deploy`, `esphome run` or `upload` (writes to the device), `make broker-apply` or `kubectl apply`, `make broker-secret` (writes passwords, and `ROTATE=1` disconnects the device until it is flashed again), `make script` (replaces the installed script), or `make hooks` or `claude-stick.sh install` (edits `~/.claude/settings.json`).
+
+## MQTT contract
+
+Both topics are retained. If you change a field, update `claude-stick.sh` and `m5stick.yaml` together.
+
+`claude/state`
+
+| Field | Meaning |
+|---|---|
+| `total`, `run`, `wait` | Session counts |
+| `tool`, `hint` | Oldest pending request. Empty `tool` means waiting for input, not approval |
+| `since`, `ts` | Request time and publish time, epoch seconds |
+| `heart`, `done` | Counters. The device animates when the number changes |
+
+`claude/usage`: `h5`, `d7`, `ctx` (percent), `r5`, `r7` (reset time, epoch seconds), `cost` (USD), `model`.
+
+## Rules for `claude-stick.sh`
+
+- `hook` must print nothing and exit 0. Claude Code adds `SessionStart` and `UserPromptSubmit` stdout to the model context, and `PermissionRequest` stdout can carry a decision.
+- Never answer permission requests. The device is read-only by design.
+- Hooks run on every tool call. Keep them fast and publish in the background.
+- Each session has its own file under `$XDG_RUNTIME_DIR/claude-stick/s/`. Keep changes under `flock`, because sessions run in parallel.
+- Publish a snapshot of the current state, never a delta, so late messages stay correct.
+- `rate_limits` can be missing. Keep the last known values instead of publishing null.
+- Broker credentials belong in `~/.config/mosquitto_pub`, never in the script or on the command line.
+
+## Rules for `buddy.h`
+
+- Keep the MIT and BSD notices at the top.
+- Keep it free of ESPHome includes. Drawing functions are templates that only need `filled_rectangle(x, y, w, h, color)`, so they also compile on a computer.
+- Drawing must not change state: the driver may call the display lambda several times per frame.
+- The canvas is 160×80 (landscape). On page 1, the pet uses x < 132 and usage takes the rest.
+- The font covers printable ASCII only. No accents in on-screen text.
+- A pet has six states, in this order: sleep, idle, busy, wait, party, heart. It must match `BuddyMood`.
+- `step()` runs every 200 ms. Animation speed depends on it.
+
+## Hardware notes
+
+- The panel needs `offset_width: 26`, `offset_height: 1`, `pad_width: 26`, `pad_height: 1`, `color_order: bgr` and `invert_colors: true`. Without the pads, ESPHome rejects the offsets.
+- The AXP192 powers the backlight. Without that component the screen stays dark. It is pinned to a commit, so review the code before updating it.
+- GPIO: A 37, B 39, LED 10 (inverted), IR 9 (unused), display 5, 13, 15, 18 and 23, I2C 21 and 22. Warnings about GPIO5, 10 and 15 are expected.
+- The original M5StickC has no buzzer. Early units may have an SH200Q motion sensor, which ESPHome does not support.
+
+## Conventions
+
+- Everything is in English: code comments, YAML ids, Home Assistant entity names, on-screen text and docs.
+- Renaming an entity changes its id in Home Assistant and breaks automations.
+- Never commit `secrets.yaml`, `passwd` or `.esphome/`.
+- If screens or controls change, update the images and the README.

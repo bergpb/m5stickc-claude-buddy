@@ -1,0 +1,158 @@
+# M5StickC (original) as a Claude Code dashboard.
+# buddy.h must be in the same folder. Secrets: wifi_ssid, wifi_password, mqtt_user, mqtt_password.
+substitutions:
+  pet: cat
+  clock_after: "60000"     # ms with no session before showing the clock
+  off_after: "1800000"     # ms with no session before turning the screen off
+
+esphome:
+  name: m5stick-claude
+  friendly_name: M5Stick Claude
+  includes: [buddy.h]
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          stick.clock_after = ${clock_after};
+          stick.off_after = ${off_after};
+          if (id(saved_pet) < 0) id(saved_pet) = buddy_index("${pet}");
+          stick.pet = id(saved_pet);
+
+esp32:
+  board: m5stick-c
+  framework:
+    type: esp-idf
+
+external_components:
+  - source: github://realholgi/esphome-axp192@21d288e29386e2c2befac416daa1ab4878384124
+    components: [axp192]
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+logger:
+api:
+ota:
+  - platform: esphome
+
+time:
+  - platform: homeassistant
+    id: ha_time
+
+mqtt:
+  broker: 192.168.6.134
+  username: !secret mqtt_user
+  password: !secret mqtt_password
+  discovery: false
+  on_json_message:
+    - topic: claude/state
+      then:
+        - lambda: |-
+            stick.on_state(x["total"] | 0, x["run"] | 0, x["wait"] | 0, x["tool"] | "", x["hint"] | "",
+                           x["since"] | 0u, x["ts"] | 0u, x["heart"] | 0, x["done"] | 0);
+    - topic: claude/usage
+      then:
+        - lambda: |-
+            stick.h5 = x["h5"] | 0.0f;
+            stick.d7 = x["d7"] | 0.0f;
+            stick.r5 = x["r5"] | 0u;
+            stick.r7 = x["r7"] | 0u;
+            stick.ctx = x["ctx"] | 0.0f;
+            stick.cost = x["cost"] | 0.0f;
+            stick.model = x["model"] | "";
+
+globals:
+  - id: saved_pet
+    type: int
+    restore_value: true
+    initial_value: "-1"
+
+i2c:
+  - id: bus_a
+    sda: GPIO21
+    scl: GPIO22
+
+sensor:
+  - platform: axp192
+    id: axp_power
+    model: M5STICKC
+    i2c_id: bus_a
+    update_interval: 30s
+    battery_level:
+      name: "Battery"
+      id: battery
+  - platform: internal_temperature
+    name: "Chip temperature"
+    id: chip_temp
+
+number:
+  - platform: axp192
+    axp192_id: axp_power
+    name: "Brightness"
+    initial_value: 100
+
+switch:
+  - platform: axp192
+    id: screen_power
+    axp192_id: axp_power
+    name: "Screen"
+
+binary_sensor:
+  - platform: gpio
+    name: "Button A"
+    pin: { number: GPIO37, inverted: true }
+    filters:
+      - delayed_on: 30ms
+    on_press:
+      - lambda: stick.button_a();
+  - platform: gpio
+    name: "Button B"
+    pin: { number: GPIO39, inverted: true }
+    filters:
+      - delayed_on: 30ms
+    on_press:
+      - lambda: |-
+          stick.button_b();
+          id(saved_pet) = stick.pet;
+
+output:
+  - platform: gpio
+    id: led
+    pin: { number: GPIO10, inverted: true }
+
+spi:
+  clk_pin: GPIO13
+  mosi_pin: GPIO15
+
+interval:
+  - interval: 200ms
+    then:
+      - lambda: |-
+          static bool screen_on = true;
+          auto t = id(ha_time).now();
+          stick.hour = t.hour; stick.minute = t.minute;
+          stick.wday = t.day_of_week; stick.mday = t.day_of_month; stick.month = t.month;
+          stick.bat = id(battery).state;
+          stick.temp = id(chip_temp).state;
+          stick.step(millis(), t.is_valid() ? t.timestamp : 0);
+          id(led).set_state(stick.led());
+          if (stick.screen != screen_on) {
+            screen_on = stick.screen;
+            if (screen_on) id(screen_power).turn_on(); else id(screen_power).turn_off();
+          }
+      - component.update: disp
+
+display:
+  - platform: mipi_spi
+    id: disp
+    model: ST7735
+    cs_pin: GPIO5
+    dc_pin: GPIO23
+    reset_pin: GPIO18
+    dimensions: { width: 80, height: 160, offset_width: 26, offset_height: 1, pad_width: 26, pad_height: 1 }
+    color_order: bgr
+    invert_colors: true
+    rotation: 90
+    update_interval: never
+    lambda: stick_draw<Color>(it, stick);

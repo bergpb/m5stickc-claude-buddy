@@ -1,0 +1,4 @@
+secrets.yaml
+passwd
+.esphome/
+__pycache__/

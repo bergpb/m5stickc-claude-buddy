@@ -1,0 +1,5 @@
+# Before applying, create the Secret with the passwords (see "MQTT broker" in README.md).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mqtt

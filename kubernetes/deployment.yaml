@@ -1,0 +1,64 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mosquitto
+  namespace: mqtt
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: { app: mosquitto }
+  template:
+    metadata:
+      labels: { app: mosquitto }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1883
+        runAsGroup: 1883
+        fsGroup: 1883
+        seccompProfile: { type: RuntimeDefault }
+      # Secret/ConfigMap mount as root; Mosquitto wants owner 1883 and mode 0600
+      initContainers:
+        - name: auth
+          image: eclipse-mosquitto:2.1.4-alpine
+          command: [sh, -c, "umask 077 && cat /src/auth/passwd > /auth/passwd && cat /src/config/acl > /auth/acl"]
+          securityContext: &sec
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: config, mountPath: /src/config }
+            - { name: secret, mountPath: /src/auth }
+            - { name: auth, mountPath: /auth }
+      containers:
+        - name: mosquitto
+          image: eclipse-mosquitto:2.1.4-alpine
+          command: [mosquitto, -c, /mosquitto/config/mosquitto.conf]
+          ports:
+            - { name: mqtt, containerPort: 1883 }
+          readinessProbe:
+            tcpSocket: { port: mqtt }
+          livenessProbe:
+            tcpSocket: { port: mqtt }
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 64Mi }
+          securityContext: *sec
+          volumeMounts:
+            - { name: config, mountPath: /mosquitto/config }
+            - { name: auth, mountPath: /mosquitto/auth, readOnly: true }
+            - { name: data, mountPath: /mosquitto/data }
+      volumes:
+        - name: config
+          configMap: { name: mosquitto }
+        - name: secret
+          secret: { secretName: mosquitto-auth, defaultMode: 0440 }
+        - name: auth
+          emptyDir: { medium: Memory, sizeLimit: 1Mi }
+        - name: data
+          persistentVolumeClaim: { claimName: mosquitto }

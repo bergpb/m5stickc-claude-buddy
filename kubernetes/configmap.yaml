@@ -1,0 +1,25 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mosquitto
+  namespace: mqtt
+data:
+  mosquitto.conf: |
+    listener 1883
+    allow_anonymous false
+    password_file /mosquitto/auth/passwd
+    acl_file /mosquitto/auth/acl
+    persistence true
+    persistence_location /mosquitto/data/
+    autosave_interval 300
+    log_dest stdout
+  acl: |
+    # laptop: only publishes Claude state
+    user claude
+    topic write claude/#
+
+    # Stick: reads the state and uses its own topics
+    user stick
+    topic read claude/#
+    topic readwrite m5stick-claude/#

@@ -1,0 +1,40 @@
+# Wi-Fi by default. For USB: make deploy DEVICE=/dev/ttyUSB0
+DEVICE ?= m5stick-claude.local
+
+.DEFAULT_GOAL := help
+.PHONY: help check build deploy logs script hooks broker-secret broker-diff broker-apply
+
+help: ## Show this list
+	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-13s %s\n", $$1, $$2}' Makefile
+
+check: ## Validate the firmware config and the scripts
+	@out=$$(esphome config m5stick.yaml 2>&1) || { echo "$$out"; exit 1; }; echo "m5stick.yaml: ok"
+	@bash -n claude-stick.sh && echo "claude-stick.sh: syntax ok"
+	@bash -n broker-secret.sh && echo "broker-secret.sh: syntax ok"
+	@if command -v shellcheck >/dev/null; then shellcheck -S warning claude-stick.sh broker-secret.sh && echo "shellcheck: ok"; \
+	else echo "shellcheck: SKIPPED (not installed)"; fi
+
+build: check ## Compile the firmware without uploading
+	esphome compile m5stick.yaml
+
+deploy: check ## Compile, upload to DEVICE and show the logs
+	esphome run m5stick.yaml --device $(DEVICE)
+
+logs: ## Show the logs from DEVICE
+	esphome logs m5stick.yaml --device $(DEVICE)
+
+script: ## Update the installed copy of claude-stick.sh
+	bash -n claude-stick.sh
+	install -m 755 claude-stick.sh ~/.claude/
+
+hooks: script ## First setup: also register the hooks (replaces your statusLine)
+	~/.claude/claude-stick.sh install
+
+broker-secret: ## Create random MQTT passwords (ROTATE=1 replaces them)
+	bash broker-secret.sh $(if $(ROTATE),--rotate)
+
+broker-diff: ## Show what broker-apply would change
+	kubectl diff -k kubernetes || [ $$? -eq 1 ]
+
+broker-apply: ## Apply the MQTT broker to the cluster
+	kubectl apply -k kubernetes

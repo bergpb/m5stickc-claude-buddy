@@ -1,0 +1,212 @@
+# M5StickC Claude Buddy
+
+A desk companion for [Claude Code](https://code.claude.com/docs) running on the **original M5StickC** (80×160 screen). An ASCII pet shows what Claude is doing, and the screen tells you when an approval is waiting.
+
+![Demo](docs/images/demo.gif)
+
+It is built with ESPHome and MQTT, so it works with Claude Code in the terminal on Linux and integrates with Home Assistant. The device is **read-only**: it shows requests, and you answer them in the terminal.
+
+> Unofficial project, not affiliated with Anthropic.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Claude Code<br>hooks + statusLine] -->|claude-stick.sh| B[(Mosquitto<br>on k3s)]
+    B -->|MQTT| C[M5StickC<br>ESPHome]
+    C <-->|native API| D[Home Assistant<br>clock, brightness, battery]
+```
+
+| File | Purpose |
+|---|---|
+| `m5stick.yaml` | ESPHome firmware configuration |
+| `buddy.h` | Pets, pages, buttons and drawing code |
+| `claude-stick.sh` | Publishes Claude Code state to MQTT |
+| `kubernetes/` | MQTT broker for k3s with MetalLB, applied with kustomize |
+| `broker-secret.sh` | Generates the MQTT passwords (`make broker-secret`) |
+| `secrets.yaml.example` | Template for `secrets.yaml` |
+| `Makefile` | Check, build and deploy commands. Run `make` to list them |
+
+## Using it
+
+### Controls
+
+![Controls](docs/images/controls.png)
+
+### Pages
+
+![Pages](docs/images/pages.png)
+
+Pages also change on their own:
+
+| When | What happens |
+|---|---|
+| An approval is requested | Opens page 3, and the red LED blinks |
+| The request is answered | Goes back to page 1 |
+| 1 min with no session and no button press | Opens the clock |
+| A session starts while the clock is showing | Goes back to page 1 |
+| 30 min with no session and no button press | Turns the screen off |
+
+Usage numbers turn yellow at 75% and red at 90%. The context bar turns yellow at 70% and red at 85%.
+
+### Pet states
+
+![Pet states](docs/images/states.png)
+
+### Pets
+
+![Pets](docs/images/pets.png)
+
+The device remembers the pet you choose.
+
+## Requirements
+
+- Original M5StickC (not Plus or Plus2) and a USB-A to USB-C cable
+- 2.4 GHz Wi-Fi
+- An MQTT broker (kubernetes manifests included)
+- Home Assistant, for the clock and brightness control
+- On the computer running Claude Code: `bash`, `make`, `jq`, `flock` and `mosquitto_pub`
+- Claude Code 2.1.335 or later, for the `Interrupt` hook
+- ESPHome. Tested with 2026.12.3
+
+The 5-hour and 7-day numbers need a Claude Pro or Max plan. They appear after the first response of a session.
+
+## Setup
+
+
+### 1. Requirements
+
+```bash
+sudo dnf install make mosquitto jq # on Fedora
+```
+
+### 2. MQTT broker
+
+Skip this step if you already have a broker. In that case, create the users `claude` and `stick` with the permissions listed in the `acl` section of `kubernetes/configmap.yaml`.
+
+Set `metallb.io/loadBalancerIPs` in `kubernetes/service.yaml` to a free address in your MetalLB pool. Then create the passwords:
+
+```bash
+make broker-secret
+```
+
+This generates a random password for each user and saves them in three places:
+
+| Where | What |
+|---|---|
+| Kubernetes Secret `mosquitto-auth` | Both users, hashed |
+| `~/.config/mosquitto_pub` | User `claude`, used by this computer. A new file also gets the broker address |
+| `secrets.yaml` | User `stick`, used by the M5StickC. Also keeps the `claude` password as `mqtt_claude_password`, so you can look up both later |
+
+If the Secret already exists, nothing changes. To replace the passwords, run `make broker-secret ROTATE=1` and then `make deploy`, because the M5StickC cannot connect until it has the new one.
+
+Now start the broker:
+
+```bash
+make broker-diff     # optional: review the changes first
+make broker-apply
+kubectl -n mqtt get svc mosquitto    # EXTERNAL-IP must not be <pending>
+```
+
+### 3. Claude Code hooks
+
+If you ran `make broker-secret`, `~/.config/mosquitto_pub` is ready. Check that its `-h` line has your broker address. If you use your own broker, create the file with one option per line:
+
+```
+-h BROKER_IP
+-u claude
+-P PASSWORD_OF_THE_CLAUDE_USER
+```
+
+Then install the hooks:
+
+```bash
+chmod 600 ~/.config/mosquitto_pub
+make hooks
+```
+
+`make hooks` copies `claude-stick.sh` to `~/.claude/`, backs up `~/.claude/settings.json`, keeps your other hooks and **replaces your current `statusLine`**. If you change the script later, `make script` updates only the copy.
+
+Open a new Claude Code session and check that messages arrive:
+
+```bash
+mosquitto_sub -h BROKER_IP -u stick -P STICK_PASSWORD -t 'claude/#' -v
+```
+
+`STICK_PASSWORD` is the `mqtt_password` value in `secrets.yaml`.
+
+### 4. Firmware
+
+```bash
+pipx install esphome
+cp -n secrets.yaml.example secrets.yaml    # -n keeps the file if it already exists
+```
+
+Set `wifi_ssid` and `wifi_password` in `secrets.yaml`. If you use your own broker, also set `mqtt_user` and `mqtt_password`.
+
+Set `mqtt.broker` in `m5stick.yaml` to your broker address. Flash over USB the first time:
+
+```bash
+make deploy DEVICE=/dev/ttyUSB0
+```
+
+Later updates can go over Wi-Fi:
+
+```bash
+make deploy                     # uses m5stick-claude.local
+make deploy DEVICE=DEVICE_IP    # if that name does not resolve
+```
+
+`make deploy` checks the files, compiles, uploads and then shows the logs. Press `Ctrl+C` to leave them. `make build` compiles without uploading, and `make logs` shows the logs again.
+
+### 5. Home Assistant
+
+Add the device through the ESPHome integration. Without it, the clock shows `--:--` and page 3 does not count the waiting time.
+
+## Configuration
+
+At the top of `m5stick.yaml` (run `make deploy` after changing them):
+
+| Substitution | Default | Meaning |
+|---|---|---|
+| `pet` | `cat` | Pet used on the first boot |
+| `clock_after` | `60000` | Milliseconds with no session before the clock |
+| `off_after` | `1800000` | Milliseconds with no session before the screen turns off |
+
+Environment variables read by `claude-stick.sh`:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CLAUDE_STICK_HINT` | `1` | `0` publishes the tool name without the command |
+| `CLAUDE_STICK_TOPIC` | `claude` | MQTT topic prefix. Also change it in `m5stick.yaml` and in the broker ACL |
+
+Home Assistant entities: `Brightness`, `Screen`, `Battery`, `Chip temperature` (well above room temperature), `Button A` and `Button B`.
+
+## Security
+
+- **Commands travel in plain text.** The first 75 characters of a pending command are published to MQTT and kept there until the state changes. They may contain secrets. Use `CLAUDE_STICK_HINT=0` to leave them out.
+- The broker has no TLS. Keep port 1883 inside your network.
+- The `claude` user can only publish, and the `stick` user can only read the Claude topics.
+- Over-the-air updates have no password by default. Add `password:` under `ota:` to require one.
+
+## Troubleshooting
+
+| Problem | Try this |
+|---|---|
+| ESPHome fails to install on a very new Python | `pipx install --python python3.13 esphome` |
+| `Permission denied` on `/dev/ttyUSB0` | Add your user to the `dialout` group and log in again |
+| Device does not power on or show up over USB | Use a USB-A to USB-C cable that carries data |
+| `Lookup error` from `mosquitto_pub` | The broker name does not resolve. Use its IP address |
+| Usage stays at 0 | Wait for the first response, then check the `claude/usage` topic |
+| Pet never wakes up | Check the `claude/state` topic and open a new Claude Code session |
+| Wrong colors or shifted image | Check `color_order`, `invert_colors` and `dimensions` against this repository |
+
+If the case is opening or bulging, do not charge the device. The battery may be swollen.
+
+## Credits
+
+- Pet artwork and animations: [anthropics/claude-desktop-buddy](https://github.com/anthropics/claude-desktop-buddy), MIT
+- 5×7 font: [Adafruit GFX Library](https://github.com/adafruit/Adafruit-GFX-Library), BSD 2-Clause
+- Power management: [realholgi/esphome-axp192](https://github.com/realholgi/esphome-axp192), downloaded at build time
+
+The MIT and BSD notices are at the top of `buddy.h` and must stay there.
