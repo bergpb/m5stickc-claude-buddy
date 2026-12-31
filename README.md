@@ -156,6 +156,7 @@ persistence true
 persistence_location /var/lib/mosquitto/
 EOF
 
+sudo install -d -o mosquitto -g mosquitto /var/lib/mosquitto    # keeps the last state across restarts
 sudo chown mosquitto:mosquitto /etc/mosquitto/passwd /etc/mosquitto/acl
 sudo chmod 640 /etc/mosquitto/passwd /etc/mosquitto/acl
 ```
