@@ -73,3 +73,30 @@ Both topics are retained. If you change a field, update `claude-stick.sh` and `m
   - Types: `feat`, `fix`, `docs`, `refactor`, `chore`.
   - Scopes (optional): `firmware` (`m5stick.yaml`, `buddy.h`), `hooks` (`claude-stick.sh`), `broker` (`kubernetes/`, `broker-secret.sh`).
   - Add `!` when users must act after updating, such as a renamed Home Assistant entity or MQTT field: `feat(firmware)!: rename entities`.
+
+## Pull requests
+
+The title follows the commit message rules above. Write the description with this template:
+
+```markdown
+One short paragraph: the problem, and what the user saw because of it.
+
+**What changes**
+
+- One visible behavior per bullet, in plain words
+
+**MQTT:** fields added, removed or renamed in `claude/state` or `claude/usage`.
+
+**After merging:** commands to run, and what must be updated together.
+
+**Merge #N first.** Why.
+
+**Tested**
+
+- What was checked, and the result
+- What was not tested, such as "Not tested on the device yet"
+```
+
+- Leave out the MQTT, "After merging" and "Merge #N first" lines when they do not apply.
+- Keep each paragraph and bullet on a single line, because GitHub shows every line break.
+- List only tests that were really run.
