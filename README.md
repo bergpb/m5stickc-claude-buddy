@@ -12,7 +12,7 @@ It is built with ESPHome and MQTT, so it works with Claude Code in the terminal 
 
 ```mermaid
 flowchart LR
-    A[Claude Code<br>hooks + statusLine] -->|claude-stick.sh| B[(Mosquitto<br>on k3s)]
+    A[Claude Code<br>hooks + statusLine] -->|claude-stick.sh| B[(Mosquitto<br>on kubernetes)]
     B -->|MQTT| C[M5StickC<br>ESPHome]
     C <-->|native API| D[Home Assistant<br>clock, brightness, battery]
 ```
