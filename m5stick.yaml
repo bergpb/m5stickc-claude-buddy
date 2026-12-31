@@ -4,6 +4,7 @@ substitutions:
   pet: cat
   clock_after: "60000"     # ms with no session before showing the clock
   off_after: "1800000"     # ms with no session before turning the screen off
+  timezone: America/Fortaleza    # TZ database name, for the clock
 
 esphome:
   name: m5stick-claude
@@ -38,8 +39,9 @@ ota:
   - platform: esphome
 
 time:
-  - platform: homeassistant
-    id: ha_time
+  - platform: sntp
+    id: net_time
+    timezone: ${timezone}
 
 mqtt:
   broker: 192.168.6.134
@@ -131,7 +133,7 @@ interval:
     then:
       - lambda: |-
           static bool screen_on = true;
-          auto t = id(ha_time).now();
+          auto t = id(net_time).now();
           stick.hour = t.hour; stick.minute = t.minute;
           stick.wday = t.day_of_week; stick.mday = t.day_of_month; stick.month = t.month;
           stick.bat = id(battery).state;
