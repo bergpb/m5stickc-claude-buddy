@@ -37,7 +37,7 @@ flowchart LR
 
 ![Pages](docs/images/pages.png)
 
-Pages also change on their own:
+Press A to go to the next page. Pages also change on their own:
 
 | When | What happens |
 |---|---|
@@ -61,7 +61,7 @@ For the hearts, the 5 seconds count from the request, so they include the time y
 
 ![Pets](docs/images/pets.png)
 
-The device remembers the pet you choose.
+Press B to switch between the 18 pets. The device remembers the one you choose.
 
 ## Requirements
 
