@@ -47,5 +47,5 @@ echo "Updated $PUB and secrets.yaml"
 if [ -n "$(kubectl get deployment mosquitto -n mqtt --ignore-not-found -o name)" ]; then
   kubectl rollout restart deployment mosquitto -n mqtt
 fi
-if [ "$src" = secrets.yaml.example ]; then echo "Next: set wifi_ssid and wifi_password in secrets.yaml"; fi
+if [ "$src" = secrets.yaml.example ]; then echo "Next: set wifi_ssid, wifi_password and mqtt_broker in secrets.yaml"; fi
 if [ -n "$exists" ]; then echo "Next: run make deploy. The M5StickC cannot connect until it has the new password"; fi
