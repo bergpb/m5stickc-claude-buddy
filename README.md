@@ -68,7 +68,7 @@ Press B to switch between the 18 pets. The device remembers the one you choose.
 - Original M5StickC (not Plus or Plus2) and a USB-A to USB-C cable
 - 2.4 GHz Wi-Fi
 - An MQTT broker. The included Kubernetes manifests need `kubectl`, MetalLB and the `local-path` storage class that comes with k3s
-- Home Assistant, for the clock and brightness control. To run without it, see [step 5](#5-home-assistant)
+- Optional: Home Assistant, for the clock and brightness control. To run without it, see [step 5](#5-home-assistant-optional)
 - On the computer running Claude Code: `bash`, `make`, `jq`, `flock` and `mosquitto_pub`
 - Claude Code 2.1.335 or later, for the `Interrupt` hook
 - ESPHome. Tested with 2026.12.3
@@ -168,16 +168,11 @@ make deploy DEVICE=DEVICE_IP    # if that name does not resolve
 
 `make deploy` checks the files, compiles, uploads and then shows the logs. Press `Ctrl+C` to leave them. `make build` compiles without uploading, and `make logs` shows the logs again.
 
-### 5. Home Assistant
+### 5. Home Assistant (optional)
 
-Add the device through the ESPHome integration. Without it, the clock shows `--:--` and page 3 does not count the waiting time.
+To use Home Assistant, add the device through the ESPHome integration.
 
-ESPHome also restarts the device every 15 minutes when nothing connects to its API. If you do not use Home Assistant, turn that off by changing the `api:` line in `m5stick.yaml` to:
-
-```yaml
-api:
-  reboot_timeout: 0s
-```
+The pet, sessions, usage and approval requests work without it, but the clock shows `--:--` and page 3 does not count the waiting time.
 
 ## Configuration
 
@@ -204,10 +199,11 @@ Home Assistant entities: `Brightness`, `Screen`, `Battery`, `Chip temperature` (
 - The broker has no TLS. Keep port 1883 inside your network.
 - The `claude` user can only publish, to `claude/#`. The `stick` user can read `claude/#`, and read and write its own `m5stick-claude/#`.
 - Over-the-air updates have no password by default. Add `password:` under `- platform: esphome` in `ota:` to require one.
-- The API that Home Assistant uses is not encrypted, so other devices on your network can connect to the M5StickC. To require a key, create one with `openssl rand -base64 32`, save it in `secrets.yaml` as `api_encryption_key`, and change the `api:` line in `m5stick.yaml` to the lines below. Home Assistant then asks for the key.
+- The API that Home Assistant uses is not encrypted, so other devices on your network can connect to the M5StickC. To require a key, create one with `openssl rand -base64 32`, save it in `secrets.yaml` as `api_encryption_key`, and add the `encryption` lines below under `api:` in `m5stick.yaml`. Home Assistant then asks for the key.
 
   ```yaml
   api:
+    reboot_timeout: 0s
     encryption:
       key: !secret api_encryption_key
   ```
