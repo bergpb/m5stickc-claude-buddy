@@ -41,17 +41,21 @@ Pages also change on their own:
 
 | When | What happens |
 |---|---|
-| An approval is requested | Opens page 3, and the red LED blinks |
-| The request is answered | Goes back to page 1 |
+| An approval is requested | Opens page 3 |
+| The request is answered | Goes back to page 1, if page 3 is still open |
 | 1 min with no session and no button press | Opens the clock |
 | A session starts while the clock is showing | Goes back to page 1 |
 | 30 min with no session and no button press | Turns the screen off |
+
+The red LED blinks whenever Claude is waiting for you, for an approval or for your next message.
 
 Usage numbers turn yellow at 75% and red at 90%. The context bar turns yellow at 70% and red at 85%.
 
 ### Pet states
 
 ![Pet states](docs/images/states.png)
+
+For the hearts, the 5 seconds count from the request, so they include the time you take to approve it.
 
 ### Pets
 
@@ -63,8 +67,8 @@ The device remembers the pet you choose.
 
 - Original M5StickC (not Plus or Plus2) and a USB-A to USB-C cable
 - 2.4 GHz Wi-Fi
-- An MQTT broker (kubernetes manifests included)
-- Home Assistant, for the clock and brightness control
+- An MQTT broker. The included Kubernetes manifests need `kubectl`, MetalLB and the `local-path` storage class that comes with k3s
+- Home Assistant, for the clock and brightness control. To run without it, see [step 5](#5-home-assistant)
 - On the computer running Claude Code: `bash`, `make`, `jq`, `flock` and `mosquitto_pub`
 - Claude Code 2.1.335 or later, for the `Interrupt` hook
 - ESPHome. Tested with 2026.12.3
@@ -76,8 +80,10 @@ The 5-hour and 7-day numbers need a Claude Pro or Max plan. They appear after th
 
 ### 1. Requirements
 
+Clone or download this repository, and run every command below from its folder.
+
 ```bash
-sudo dnf install make mosquitto jq # on Fedora
+sudo dnf install make mosquitto jq pipx # on Fedora
 ```
 
 ### 2. MQTT broker
@@ -105,6 +111,7 @@ Now start the broker:
 ```bash
 make broker-diff     # optional: review the changes first
 make broker-apply
+kubectl -n mqtt get pods             # must be 1/1 Running
 kubectl -n mqtt get svc mosquitto    # EXTERNAL-IP must not be <pending>
 ```
 
@@ -126,6 +133,8 @@ make hooks
 ```
 
 `make hooks` copies `claude-stick.sh` to `~/.claude/`, backs up `~/.claude/settings.json`, keeps your other hooks and **replaces your current `statusLine`**. If you change the script later, `make script` updates only the copy.
+
+The backup is `~/.claude/settings.json.bak-stick`. Running `make hooks` again overwrites it, so copy it somewhere else first if you want to keep your original settings.
 
 Open a new Claude Code session and check that messages arrive:
 
@@ -163,6 +172,13 @@ make deploy DEVICE=DEVICE_IP    # if that name does not resolve
 
 Add the device through the ESPHome integration. Without it, the clock shows `--:--` and page 3 does not count the waiting time.
 
+ESPHome also restarts the device every 15 minutes when nothing connects to its API. If you do not use Home Assistant, turn that off by changing the `api:` line in `m5stick.yaml` to:
+
+```yaml
+api:
+  reboot_timeout: 0s
+```
+
 ## Configuration
 
 At the top of `m5stick.yaml` (run `make deploy` after changing them):
@@ -186,8 +202,15 @@ Home Assistant entities: `Brightness`, `Screen`, `Battery`, `Chip temperature` (
 
 - **Commands travel in plain text.** The first 75 characters of a pending command are published to MQTT and kept there until the state changes. They may contain secrets. Use `CLAUDE_STICK_HINT=0` to leave them out.
 - The broker has no TLS. Keep port 1883 inside your network.
-- The `claude` user can only publish, and the `stick` user can only read the Claude topics.
-- Over-the-air updates have no password by default. Add `password:` under `ota:` to require one.
+- The `claude` user can only publish, to `claude/#`. The `stick` user can read `claude/#`, and read and write its own `m5stick-claude/#`.
+- Over-the-air updates have no password by default. Add `password:` under `- platform: esphome` in `ota:` to require one.
+- The API that Home Assistant uses is not encrypted, so other devices on your network can connect to the M5StickC. To require a key, create one with `openssl rand -base64 32`, save it in `secrets.yaml` as `api_encryption_key`, and change the `api:` line in `m5stick.yaml` to the lines below. Home Assistant then asks for the key.
+
+  ```yaml
+  api:
+    encryption:
+      key: !secret api_encryption_key
+  ```
 
 ## Troubleshooting
 
