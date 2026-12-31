@@ -70,3 +70,7 @@ Both topics are retained. If you change a field, update `claude-stick.sh` and `m
 - Renaming an entity changes its id in Home Assistant and breaks automations.
 - Never commit `secrets.yaml`, `passwd` or `.esphome/`.
 - If screens or controls change, update the images and the README.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org): `type(scope): summary`, in lowercase and the imperative, with no period at the end.
+  - Types: `feat`, `fix`, `docs`, `refactor`, `chore`.
+  - Scopes (optional): `firmware` (`m5stick.yaml`, `buddy.h`), `hooks` (`claude-stick.sh`), `broker` (`kubernetes/`, `broker-secret.sh`).
+  - Add `!` when users must act after updating, such as a renamed Home Assistant entity or MQTT field: `feat(firmware)!: rename entities`.
