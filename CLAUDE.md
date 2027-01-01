@@ -31,7 +31,7 @@ Both topics are retained. If you change a field, update `claude-stick.sh` and `m
 
 | Field | Meaning |
 |---|---|
-| `total`, `run`, `wait` | Session counts. `wait` means waiting for input. A session that asks for approval stays in `run`, because no hook reports the approval |
+| `total`, `run`, `wait` | Session counts. `wait` means waiting for input. A session that asks for approval stays in `run`, because no hook reports the approval. A question (`AskUserQuestion`) is `wait` until it is answered |
 | `ts` | Publish time, epoch seconds |
 | `ask`, `heart`, `done` | Counters. The device animates when the number changes. `ask` goes up on every permission request |
 
