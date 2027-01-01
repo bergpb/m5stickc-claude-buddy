@@ -6,20 +6,22 @@ The options are at the top of `m5stick.yaml`. Open the file and edit them ([how 
 vim m5stick.yaml
 ```
 
+| Option | Default | Meaning |
+|---|---|---|
+| `pet` | `cat` | Pet used on the first boot. The [picture of the pets](images/pets.png) shows the names |
+| `clock_after` | `60000` | Time with no session before the clock, in milliseconds. `60000` is 1 minute |
+| `off_after` | `1800000` | Time with no session before the screen turns off, in milliseconds. `1800000` is 30 minutes |
+| `show_clock` | `"true"` | `"false"` removes the clock page. With no session, the sleeping pet shows instead |
+| `keep_screen_on` | `"false"` | `"true"` never turns the screen off, and `off_after` is ignored |
+| `timezone` | `America/Fortaleza` | Time zone of the clock, as a [TZ database name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) |
+
+Keep the quotes around the values that have them. Without the quotes in `show_clock` and `keep_screen_on`, the firmware does not compile.
+
 Then send the changes to the M5StickC:
 
 ```bash
 make deploy
 ```
-
-| Option | Default | Meaning |
-|---|---|---|
-| `pet` | `cat` | Pet used on the first boot |
-| `clock_after` | `60000` | Milliseconds with no session before the clock |
-| `off_after` | `1800000` | Milliseconds with no session before the screen turns off |
-| `show_clock` | `"true"` | `"false"` removes the clock page. With no session, the sleeping pet shows instead |
-| `keep_screen_on` | `"false"` | `"true"` never turns the screen off, and `off_after` is ignored |
-| `timezone` | `America/Fortaleza` | Time zone of the clock, as a [TZ database name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) |
 
 For advanced users, environment variables read by `claude-stick.sh`:
 

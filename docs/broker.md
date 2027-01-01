@@ -64,7 +64,7 @@ make deploy
 
 ## Without Kubernetes
 
-Use a Linux computer that stays on. It can be the one where you use Claude Code. If it is another one, install Mosquitto there too: the package is `mosquitto` on Fedora, Debian and Ubuntu.
+Use a Linux computer that stays on. It can be the one where you use Claude Code. If it is another one, run every command of this section on that computer, and install Mosquitto there first: the package is `mosquitto` on Fedora, Debian and Ubuntu.
 
 Find the IP address of that computer, which is its address on your network:
 
@@ -142,3 +142,35 @@ sudo ufw allow 1883/tcp
 ```
 
 Next: [Claude Code hooks](setup.md#claude-code-hooks).
+
+### Changing a password
+
+To change the password of the `claude` user, run this on the computer with the broker:
+
+```bash
+sudo mosquitto_passwd /etc/mosquitto/passwd claude
+sudo systemctl restart mosquitto
+```
+
+Then, on the computer running Claude Code, delete the saved password and type the new one when asked:
+
+```bash
+rm ~/.config/mosquitto_pub
+make hooks
+```
+
+To change the password of the `stick` user, run this on the computer with the broker:
+
+```bash
+sudo mosquitto_passwd /etc/mosquitto/passwd stick
+sudo systemctl restart mosquitto
+```
+
+Then change `mqtt_password` in `secrets.yaml` and update the M5StickC:
+
+```bash
+vim secrets.yaml
+make deploy
+```
+
+`mosquitto_passwd` may warn that the owner of the file is not root. The password is changed anyway.

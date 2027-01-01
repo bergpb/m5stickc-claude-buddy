@@ -93,26 +93,13 @@ cd m5stickc-claude-buddy
 ```
 
 1. **MQTT broker.** This program passes messages from your computer to the device. Follow [MQTT broker](docs/broker.md) to set one up with Kubernetes, without it, or to use one you already have.
-2. **Claude Code hooks.** Open the file with the broker address and password. `vim` creates it if it does not exist yet:
+2. **Claude Code hooks.** Connect Claude Code to the broker:
 
    ```bash
-   vim ~/.config/mosquitto_pub
-   ```
-
-   Press `i` and type these three lines, replacing the words in capitals. If you ran `make broker-secret`, they are already there:
-
-   ```
-   -h BROKER_IP
-   -u claude
-   -P PASSWORD_OF_THE_CLAUDE_USER
-   ```
-
-   Press `Esc`, type `:wq` and press `Enter` to save. Then protect the file and install the hooks:
-
-   ```bash
-   chmod 600 ~/.config/mosquitto_pub
    make hooks
    ```
+
+   It asks for the broker address and the password of the `claude` user, and tests them. If you ran `make broker-secret`, it does not need to ask.
 
    `make hooks` keeps your other hooks, but **replaces your current `statusLine`**, the status bar at the bottom of Claude Code. See [how to check that it works](docs/setup.md#check-that-messages-arrive).
 3. **Firmware.** This is the program that runs on the M5StickC. Install ESPHome, the tool that builds it:
@@ -129,7 +116,7 @@ cd m5stickc-claude-buddy
    vim secrets.yaml
    ```
 
-   Fill in `wifi_ssid`, `wifi_password`, `mqtt_broker` and `mqtt_password`, and keep the quotes. See [what each value means](docs/setup.md#firmware).
+   Press `i` and fill in `wifi_ssid`, `wifi_password`, `mqtt_broker` and `mqtt_password`, keeping the quotes. Then press `Esc`, type `:wq` and press `Enter` to save. See [what each value means](docs/setup.md#firmware).
 
    Connect the M5StickC with the USB cable and find its port:
 

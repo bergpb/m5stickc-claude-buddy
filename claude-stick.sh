@@ -3,7 +3,7 @@
 #   claude-stick.sh hook     called by the hooks (JSON on stdin)
 #   claude-stick.sh status   called by the statusLine
 #   claude-stick.sh install  registers the hooks in ~/.claude/settings.json
-# Broker, user and password go in ~/.config/mosquitto_pub (one option per line).
+# Broker, user and password go in ~/.config/mosquitto_pub (one option per line). install asks for them if it is missing.
 umask 077
 PREFIX=${CLAUDE_STICK_TOPIC:-claude}
 DIR=${XDG_RUNTIME_DIR:-/tmp/claude-stick-$UID}/claude-stick
@@ -78,6 +78,23 @@ status() {
   jq -r 'def p: if . == null then "-" else "\(round)%" end; "\(.model) | ctx \(.ctx | p) | 5h \(.h5 | p) | 7d \(.d7 | p)"' <<<"$u"
 }
 
+# Without a credentials file: asks for the broker address and password, tests them and saves them.
+credentials() {
+  local f=${XDG_CONFIG_HOME:-$HOME/.config}/mosquitto_pub host pass
+  [ -s "$f" ] && return
+  tmp=$(mktemp -d) || return; trap 'rm -rf "$tmp"' EXIT
+  while :; do
+    read -rp "Broker address, such as 192.168.1.20: " host || return
+    IFS= read -rsp "Password of the claude user (it does not show while you type): " pass || return
+    echo; echo "Connecting to the broker..."
+    # through a file, so the password never appears on a command line
+    printf -- '-h %s\n-u claude\n-P %s\n' "$host" "$pass" >"$tmp/mosquitto_pub"
+    XDG_CONFIG_HOME=$tmp timeout 5 mosquitto_pub -t "$PREFIX/test" -n && break
+    printf 'Could not connect. Check the address and the password, then try again (Ctrl+C to stop).\n\n'
+  done
+  mkdir -p "$(dirname "$f")" && mv "$tmp/mosquitto_pub" "$f" && echo "Connected. Saved in $f"
+}
+
 install() {
   local s=${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json cmd; cmd=$(printf %q "$SELF")
   mkdir -p "$(dirname "$s")"; [ -s "$s" ] || echo '{}' >"$s"
@@ -97,7 +114,7 @@ case ${1:-} in
   status) status ;;
   publish) publish_state ;;
   publish-usage) exec 8>"$DIR/pubu.lock"; flock -w 5 8 && pub usage <"$DIR/usage.json" ;;
-  install) install ;;
+  install) credentials && install ;;
   *) sed -n '2,6p' "$0" ;;
 esac
 

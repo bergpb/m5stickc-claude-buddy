@@ -4,7 +4,8 @@
 |---|---|
 | ESPHome fails to install on a very new Python | Use [Python 3.13](#install-esphome-with-python-313) |
 | `Permission denied` on `/dev/ttyUSB0` | Add your user to the `dialout` group, as shown in [Firmware](setup.md#firmware) |
-| Device does not power on or show up over USB | Use a USB-A to USB-C cable that carries data |
+| Device does not power on, or `ls /dev/ttyUSB*` finds nothing | Use a USB-A to USB-C cable that carries data, and try another USB port |
+| `Could not connect` in `make hooks` | Check the address and the password. Then check that the broker is running and that port 1883 is open in its firewall, as shown in [MQTT broker](broker.md) |
 | `Lookup error` from `mosquitto_pub` | The broker name does not resolve. Use its IP address |
 | Clock stays at `--:--` | The M5StickC cannot reach the NTP servers. Allow UDP port 123, or set `servers` under `time` in `m5stick.yaml` |
 | Usage stays at 0 | Wait for the first response, then [check that messages arrive](setup.md#check-that-messages-arrive) in `claude/usage` |
