@@ -1,8 +1,8 @@
 # Configuration
 
-At the top of `m5stick.yaml` (run `make deploy` after changing them):
+These options are at the top of `m5stick.yaml`. Edit them with `vim m5stick.yaml` ([how to use vim](setup.md#editing-files-with-vim)), then run `make deploy`:
 
-| Substitution | Default | Meaning |
+| Option | Default | Meaning |
 |---|---|---|
 | `pet` | `cat` | Pet used on the first boot |
 | `clock_after` | `60000` | Milliseconds with no session before the clock |
@@ -11,7 +11,7 @@ At the top of `m5stick.yaml` (run `make deploy` after changing them):
 | `keep_screen_on` | `"false"` | `"true"` never turns the screen off, and `off_after` is ignored |
 | `timezone` | `America/Fortaleza` | Time zone of the clock, as a [TZ database name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) |
 
-Environment variables read by `claude-stick.sh`:
+For advanced users, environment variables read by `claude-stick.sh`:
 
 | Variable | Default | Meaning |
 |---|---|---|

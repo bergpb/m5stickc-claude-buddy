@@ -1,10 +1,10 @@
 # MQTT broker
 
-Run every command below from the folder of this repository.
+The broker is a program that passes messages from your computer to the M5StickC. Run every command below from the folder of this repository.
 
-Choose one:
+Choose one. If you are not sure, use [Without Kubernetes](#without-kubernetes).
 
-- [With Kubernetes](#with-kubernetes), if you have a cluster.
+- [With Kubernetes](#with-kubernetes), for experienced users who already have a cluster.
 - [Without Kubernetes](#without-kubernetes), to run Mosquitto directly on a Linux computer.
 - **A broker you already have**, such as a Mosquitto container or the Home Assistant add-on. Create the users `claude` and `stick` with the permissions listed in the `acl` section of `kubernetes/configmap.yaml`, then go to [Claude Code hooks](setup.md#claude-code-hooks).
 
@@ -39,16 +39,26 @@ kubectl -n mqtt get svc mosquitto    # EXTERNAL-IP must not be <pending>
 
 ## Without Kubernetes
 
-Use a Linux computer that stays on and always has the same IP address. That address is the `BROKER_IP` in the next steps. On Debian and Ubuntu, install the packages `mosquitto` and `mosquitto-clients`.
+Use a Linux computer that stays on. It can be the one where you use Claude Code. If it is another one, install Mosquitto there too: the package is `mosquitto` on Fedora, Debian and Ubuntu.
 
-Create the two users. Each command asks you to choose a password:
+Find the IP address of that computer, which is its address on your network:
+
+```bash
+hostname -I
+```
+
+It is usually the first one, such as `192.168.1.20`. Write it down: it replaces `BROKER_IP` in the next steps. The address must not change, so reserve it for this computer in the settings of your router.
+
+Create the two users. `sudo` may ask for the password of your computer. Then each command asks you to choose a password for that user. Use only letters and numbers, and write both down. Nothing shows on the screen while you type a password.
 
 ```bash
 sudo mosquitto_passwd -c /etc/mosquitto/passwd claude    # used by the computer running Claude Code
 sudo mosquitto_passwd /etc/mosquitto/passwd stick        # used by the M5StickC
 ```
 
-Set what each user can do, and replace the Mosquitto configuration (if there is one already, it is kept as `mosquitto.conf.bak`):
+The `-c` in the first command creates a new file and erases any users already in it.
+
+Set what each user can do, and replace the Mosquitto configuration (if there is one already, it is kept as `mosquitto.conf.bak`). Copy the whole block at once, including the `EOF` lines:
 
 ```bash
 sudo tee /etc/mosquitto/acl >/dev/null <<'EOF'
@@ -88,6 +98,12 @@ If the computer has a firewall, open port 1883 for your local network. On Fedora
 ```bash
 sudo firewall-cmd --permanent --add-port=1883/tcp
 sudo firewall-cmd --reload
+```
+
+On Ubuntu:
+
+```bash
+sudo ufw allow 1883/tcp
 ```
 
 Next: [Claude Code hooks](setup.md#claude-code-hooks).

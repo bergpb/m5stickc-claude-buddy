@@ -17,16 +17,6 @@ flowchart LR
     C <-->|native API| D[Home Assistant<br>brightness, battery]
 ```
 
-| File | Purpose |
-|---|---|
-| `m5stick.yaml` | ESPHome firmware configuration |
-| `buddy.h` | Pets, pages, buttons and drawing code |
-| `claude-stick.sh` | Publishes Claude Code state to MQTT |
-| `kubernetes/` | MQTT broker for k3s with MetalLB, applied with kustomize |
-| `broker-secret.sh` | Generates the MQTT passwords (`make broker-secret`) |
-| `secrets.yaml.example` | Template for `secrets.yaml` |
-| `Makefile` | Check, build and deploy commands. Run `make` to list them |
-
 ## Using it
 
 ### Controls
@@ -73,22 +63,32 @@ Press B to switch between the 18 pets. The device remembers the one you choose.
 - An MQTT broker. See [how to set one up](docs/broker.md), with or without Kubernetes
 - Internet access for the M5StickC, because the clock is set from public NTP servers
 - Optional: Home Assistant, for brightness control. See [Home Assistant](docs/setup.md#home-assistant-optional)
-- On the computer running Claude Code: `bash`, `make`, `jq`, `flock` and `mosquitto_pub`
+- On the computer running Claude Code: `bash`, `git`, `make`, `jq`, `flock` and `mosquitto_pub`
 - Claude Code 2.1.335 or later, for the `Interrupt` hook
 - ESPHome. Tested with 2026.12.3
 
 The 5-hour and 7-day numbers need a Claude Pro or Max plan. They appear after the first response of a session.
 
-On Fedora, install the computer tools with `sudo dnf install make mosquitto jq pipx`.
+Install the computer tools from a terminal:
+
+```bash
+sudo dnf install git make mosquitto jq pipx vim                      # Fedora
+sudo apt install git make mosquitto mosquitto-clients jq pipx vim    # Debian or Ubuntu
+```
 
 If the case is opening or bulging, do not charge the device. The battery may be swollen.
 
 ## Setup
 
-Clone or download this repository, and run every command from its folder.
+Download the project and enter its folder. Run every command of the guides from there:
 
-1. **MQTT broker.** Follow [MQTT broker](docs/broker.md) to set one up with Kubernetes, without it, or to use one you already have.
-2. **Claude Code hooks.** Put the broker address and the password of the `claude` user in [`~/.config/mosquitto_pub`](docs/setup.md#claude-code-hooks), then run `make hooks`. It keeps your other hooks, but **replaces your current `statusLine`**.
+```bash
+git clone https://github.com/bergpb/m5stickc-claude-buddy.git
+cd m5stickc-claude-buddy
+```
+
+1. **MQTT broker.** This program passes messages from your computer to the device. Follow [MQTT broker](docs/broker.md) to set one up with Kubernetes, without it, or to use one you already have.
+2. **Claude Code hooks.** Put the broker address and the password of the `claude` user in [`~/.config/mosquitto_pub`](docs/setup.md#claude-code-hooks), then run `make hooks`. It keeps your other hooks, but **replaces your current `statusLine`**, the status bar at the bottom of Claude Code.
 3. **Firmware.** Install ESPHome, copy `secrets.yaml.example` to `secrets.yaml` and [fill it in](docs/setup.md#firmware). Then flash over USB with `make deploy DEVICE=/dev/ttyUSB0`. Later updates can go over Wi-Fi with `make deploy`.
 4. **Home Assistant (optional).** Add the device through the ESPHome integration.
 
@@ -102,6 +102,18 @@ The broker has no TLS, over-the-air updates have no password, and the API that H
 - [Setup](docs/setup.md): hooks, firmware and Home Assistant in detail
 - [Configuration](docs/configuration.md): pet, clock, screen and time zone options, entities and security
 - [Troubleshooting](docs/troubleshooting.md): common problems
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `m5stick.yaml` | ESPHome firmware configuration |
+| `buddy.h` | Pets, pages, buttons and drawing code |
+| `claude-stick.sh` | Publishes Claude Code state to MQTT |
+| `kubernetes/` | MQTT broker for k3s with MetalLB, applied with kustomize |
+| `broker-secret.sh` | Generates the MQTT passwords (`make broker-secret`) |
+| `secrets.yaml.example` | Template for `secrets.yaml` |
+| `Makefile` | Check, build and deploy commands. Run `make` to list them |
 
 ## Credits
 
