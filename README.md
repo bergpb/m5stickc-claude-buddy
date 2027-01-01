@@ -62,7 +62,7 @@ For the hearts, the 5 seconds count from the request, so they include the time y
 
 ![Pets](docs/images/pets.png)
 
-Press B to switch between the 18 pets. The device remembers the one you choose.
+Press B to switch between the 24 pets. The device remembers the one you choose.
 
 ## Requirements
 
@@ -170,7 +170,7 @@ The broker has no TLS, over-the-air updates have no password, and the API that H
 
 ## Credits
 
-- Pet artwork and animations: [anthropics/claude-desktop-buddy](https://github.com/anthropics/claude-desktop-buddy), MIT
+- Pet artwork and animations: [anthropics/claude-desktop-buddy](https://github.com/anthropics/claude-desktop-buddy), MIT. The alien, bat, bug, crab, frog and sprout were made for this project
 - 5×7 font: [Adafruit GFX Library](https://github.com/adafruit/Adafruit-GFX-Library), BSD 2-Clause
 - Power management: [realholgi/esphome-axp192](https://github.com/realholgi/esphome-axp192), downloaded at build time
 
