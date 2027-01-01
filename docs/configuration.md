@@ -31,6 +31,10 @@ For advanced users, environment variables read by `claude-stick.sh`:
 
 Home Assistant entities: `Brightness`, `Screen`, `Battery`, `Chip temperature` (well above room temperature), `Button A` and `Button B`.
 
+## Battery
+
+The device is made to stay on USB power. To protect the battery, it stops charging above 3.85 V and starts again below 3.70 V. So the battery level stays between about 64% and 77%, and does not reach 100%. After an update from an older version, the level can take days to go down.
+
 ## Security
 
 - The broker has no TLS, so messages travel in plain text. They contain session counts, usage, cost and the model name, but no commands. Keep port 1883 inside your network.

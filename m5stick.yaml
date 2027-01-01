@@ -89,6 +89,19 @@ sensor:
     battery_level:
       name: "Battery"
       id: battery
+    battery_voltage:
+      id: battery_voltage
+      internal: true
+      on_value:
+        then:
+          - lambda: |-
+              // keep the battery near 3.8 V, since the device is always on USB
+              static int charging = -1;
+              if (x < 3.70f && charging != 1) {
+                if (id(axp_power).write_byte(0x33, 0x80)) charging = 1;
+              } else if (x > 3.85f && charging != 0) {
+                if (id(axp_power).write_byte(0x33, 0x00)) charging = 0;
+              }
   - platform: internal_temperature
     name: "Chip temperature"
     id: chip_temp
