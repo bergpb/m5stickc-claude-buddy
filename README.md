@@ -44,6 +44,12 @@ When Claude is waiting for your next message, the LED keeps blinking until you a
 
 Usage numbers turn yellow at 75% and red at 90%. The context bar turns yellow at 70% and red at 85%.
 
+### Orientation
+
+![Portrait pages](docs/images/portrait.png)
+
+The screen works in landscape and in portrait, with the USB port on any side. It can also turn on its own when you turn the device. See [Orientation](docs/configuration.md#orientation).
+
 ### Pet states
 
 ![Pet states](docs/images/states.png)
@@ -145,7 +151,7 @@ The broker has no TLS, over-the-air updates have no password, and the API that H
 
 - [MQTT broker](docs/broker.md): with Kubernetes, without it, and replacing the passwords
 - [Setup](docs/setup.md): hooks, firmware and Home Assistant in detail
-- [Configuration](docs/configuration.md): pet, clock, screen and time zone options, entities and security
+- [Configuration](docs/configuration.md): pet, clock, screen, orientation and time zone options, entities and security
 - [Troubleshooting](docs/troubleshooting.md): common problems
 
 ## Files

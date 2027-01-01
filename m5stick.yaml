@@ -6,6 +6,7 @@ substitutions:
   off_after: "1800000"     # ms with no session before turning the screen off
   show_clock: "true"       # "false" removes the clock page (keep the quotes)
   keep_screen_on: "false"  # "true" never turns the screen off (keep the quotes)
+  orientation: landscape   # landscape, portrait, landscape_flipped, portrait_flipped or auto (uses the motion sensor)
   timezone: America/Fortaleza    # TZ database name, for the clock
 
 esphome:
@@ -20,6 +21,11 @@ esphome:
           stick.off_after = ${off_after};
           stick.show_clock = ${show_clock};
           stick.keep_screen_on = ${keep_screen_on};
+          // the choice made in Home Assistant is kept until orientation changes in this file
+          if (id(file_orientation) != orientation_index("${orientation}"))
+            id(file_orientation) = id(saved_orientation) = orientation_index("${orientation}");
+          stick.orient(id(saved_orientation));
+          id(orientation_select).publish_state(ORIENTATIONS[id(saved_orientation)]);
           if (id(saved_pet) < 0) id(saved_pet) = buddy_index("${pet}");
           stick.pet = id(saved_pet);
 
@@ -37,6 +43,8 @@ wifi:
   password: !secret wifi_password
 
 logger:
+  logs:
+    mpu6886: INFO    # one line per reading otherwise
 api:
   reboot_timeout: 0s    # do not restart when Home Assistant is not connected
 ota:
@@ -74,6 +82,14 @@ globals:
     type: int
     restore_value: true
     initial_value: "-1"
+  - id: saved_orientation
+    type: int
+    restore_value: true
+    initial_value: "0"
+  - id: file_orientation
+    type: int
+    restore_value: true
+    initial_value: "-1"
 
 i2c:
   - id: bus_a
@@ -92,12 +108,33 @@ sensor:
   - platform: internal_temperature
     name: "Chip temperature"
     id: chip_temp
+  - platform: mpu6886
+    id: motion
+    i2c_id: bus_a
+    update_interval: never    # read below, only when orientation is auto
+    accel_x:
+      id: accel_x
+      internal: true
+    accel_y:
+      id: accel_y
+      internal: true
 
 number:
   - platform: axp192
     axp192_id: axp_power
     name: "Brightness"
     initial_value: 100
+
+select:
+  - platform: template
+    id: orientation_select
+    name: "Orientation"
+    optimistic: true
+    options: [landscape, portrait, landscape_flipped, portrait_flipped, auto]
+    set_action:
+      - lambda: |-
+          id(saved_orientation) = orientation_index(x.c_str());
+          stick.orient(id(saved_orientation));
 
 switch:
   - platform: axp192
@@ -143,6 +180,21 @@ interval:
           stick.bat = id(battery).state;
           stick.temp = id(chip_temp).state;
           stick.step(millis(), t.is_valid() ? t.timestamp : 0);
+          // the motion sensor is only used when orientation is auto, and sleeps the rest of the time
+          static bool motion_on = true;
+          if (!id(motion).is_failed()) {
+            if (stick.auto_turn != motion_on && id(motion).write_byte(0x6B, stick.auto_turn ? 0x01 : 0x40))
+              motion_on = stick.auto_turn;
+            if (stick.auto_turn) {
+              id(motion).update();
+              stick.tilt(id(accel_x).state, id(accel_y).state);
+            }
+          }
+          static int side = 0;
+          if (stick.side != side) {
+            side = stick.side;
+            id(disp).set_rotation(static_cast<display::DisplayRotation>((side + 1) % 4 * 90));
+          }
           id(led).set_state(stick.led());
           if (stick.screen != screen_on) {
             screen_on = stick.screen;
@@ -160,6 +212,6 @@ display:
     dimensions: { width: 80, height: 160, offset_width: 26, offset_height: 1, pad_width: 26, pad_height: 1 }
     color_order: bgr
     invert_colors: true
-    rotation: 90
+    rotation: 90    # landscape. The 200 ms loop changes it
     update_interval: never
     lambda: stick_draw<Color>(it, stick);
