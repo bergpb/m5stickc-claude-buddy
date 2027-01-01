@@ -45,7 +45,8 @@ hook() {
         # a question ends when you answer it, so the alert can stay on until then
         + (if .tool_name == "AskUserQuestion" then {s: "wait"} else {} end)
       elif .hook_event_name == "Notification" then
-        if .notification_type == "permission_prompt" then $o    # PermissionRequest already alerted
+        # PermissionRequest already alerted, and an idle session does not need you
+        if .notification_type == "permission_prompt" or .notification_type == "idle_prompt" then $o
         else {s: "wait", t0: ($o.t0 // $now)} end
       elif (.hook_event_name | startswith("PostToolUse")) then
         if $ag != "" and ($o.s == "idle" or $o.s == "wait") then $o
