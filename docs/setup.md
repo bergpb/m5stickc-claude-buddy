@@ -14,26 +14,20 @@ Some steps ask you to edit a file with `vim`:
 
 Hooks are commands that Claude Code runs on its own. Here they send its status to the broker.
 
-Open the file with the broker address and password. `vim` creates it if it does not exist yet:
+Install them:
 
 ```bash
-vim ~/.config/mosquitto_pub
-```
-
-Type these three lines, replacing the words in capitals. If you ran `make broker-secret`, they are already there, so only check that the `-h` line has your broker address:
-
-```
--h BROKER_IP
--u claude
--P PASSWORD_OF_THE_CLAUDE_USER
-```
-
-Save, then protect the file and install the hooks:
-
-```bash
-chmod 600 ~/.config/mosquitto_pub
 make hooks
 ```
+
+The first time, it asks for two things:
+
+| Question | Answer |
+|---|---|
+| Broker address | The `BROKER_IP` of the previous steps |
+| Password of the `claude` user | The password you chose for the `claude` user. Nothing shows while you type it |
+
+It then tests the connection. If the address or the password is wrong, it asks again. If you ran `make broker-secret`, both are already saved and it does not ask.
 
 `make hooks` copies `claude-stick.sh` to `~/.claude/`, backs up `~/.claude/settings.json`, keeps your other hooks and **replaces your current `statusLine`**. If you change the script later, `make script` updates only the copy.
 
@@ -41,6 +35,13 @@ The backup is `~/.claude/settings.json.bak-stick`. Running `make hooks` again ov
 
 ```bash
 cp ~/.claude/settings.json.bak-stick ~/.claude/settings.json.original
+```
+
+The address and the password are saved in `~/.config/mosquitto_pub`. To change them later, delete the file and run `make hooks` again:
+
+```bash
+rm ~/.config/mosquitto_pub
+make hooks
 ```
 
 ### Check that messages arrive
