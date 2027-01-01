@@ -1187,7 +1187,7 @@ struct Stick {
   void button_a() { if (wake()) page = (page + 1) % pages(); }
   void button_b() { if (wake()) { pet = (pet + 1) % BUDDY_COUNT; page = PG_PET; } }
   bool wake() { bool on = screen; touch_ms = ms; screen = true; return on; }
-  // approval requested: 3 blinks. Waiting for your next message: blinks until you answer
+  // approval requested: 3 blinks. Waiting for an answer: blinks until you answer
   bool led() const {
     uint32_t n = tick - blink_tick;
     return n < 12 ? n % 4 < 2 : wait > 0 && tick % 5 == 0;

@@ -42,7 +42,7 @@ When Claude asks for an approval, the red LED blinks 3 times and the pet shows "
 
 When Claude asks you a question with options to choose from, the alert stays on until you answer.
 
-When Claude is waiting for your next message, the LED keeps blinking until you answer.
+When Claude finishes and waits for your next message, there is no alert. The pet only celebrates when the task took 30 seconds or more.
 
 Usage numbers turn yellow at 75% and red at 90%. The context bar turns yellow at 70% and red at 85%.
 
