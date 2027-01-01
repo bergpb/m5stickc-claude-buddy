@@ -83,7 +83,7 @@ If the case is opening or bulging, do not charge the device. The battery may be 
 Download the project and enter its folder. Run every command of the guides from there:
 
 ```bash
-git clone https://github.com/bergpb/m5stickc-claude-buddy.git
+git clone git@github.com:bergpb/m5stickc-claude-buddy.git
 cd m5stickc-claude-buddy
 ```
 
