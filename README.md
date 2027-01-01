@@ -110,7 +110,39 @@ cd m5stickc-claude-buddy
    ```
 
    `make hooks` keeps your other hooks, but **replaces your current `statusLine`**, the status bar at the bottom of Claude Code. See [how to check that it works](docs/setup.md#claude-code-hooks).
-3. **Firmware.** Install ESPHome, copy `secrets.yaml.example` to `secrets.yaml` and [fill it in](docs/setup.md#firmware). Then flash over USB with `make deploy DEVICE=/dev/ttyUSB0`. Later updates can go over Wi-Fi with `make deploy`.
+3. **Firmware.** This is the program that runs on the M5StickC. Install ESPHome, the tool that builds it:
+
+   ```bash
+   pipx install esphome
+   pipx ensurepath
+   ```
+
+   Close the terminal, open a new one and go back to the project folder. Then create your settings file and open it:
+
+   ```bash
+   cp -n secrets.yaml.example secrets.yaml
+   vim secrets.yaml
+   ```
+
+   Fill in `wifi_ssid`, `wifi_password`, `mqtt_broker` and `mqtt_password`, and keep the quotes. See [what each value means](docs/setup.md#firmware).
+
+   Connect the M5StickC with the USB cable and find its port:
+
+   ```bash
+   ls /dev/ttyUSB*
+   ```
+
+   Flash it, using the port from the last command. The first time takes several minutes:
+
+   ```bash
+   make deploy DEVICE=/dev/ttyUSB0
+   ```
+
+   The command ends by showing the logs. Press `Ctrl+C` to leave them. Later updates can go over Wi-Fi, without the cable:
+
+   ```bash
+   make deploy
+   ```
 4. **Home Assistant (optional).** Add the device through the ESPHome integration.
 
 ## Security
