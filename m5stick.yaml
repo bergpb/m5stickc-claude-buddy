@@ -165,7 +165,7 @@ select:
               goose, mushroom, octopus, owl, penguin, rabbit, robot, snail, turtle,
               alien, bat, bug, crab, frog, sprout]
     set_action:
-      - lambda: id(saved_pet) = stick.pet = buddy_index(x.c_str());
+      - lambda: stick.set_pet(id(saved_pet) = buddy_index(x.c_str()));
 
 switch:
   - platform: axp192
