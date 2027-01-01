@@ -52,7 +52,9 @@ Both topics are retained. If you change a field, update `claude-stick.sh` and `m
 - Keep the MIT and BSD notices at the top.
 - Keep it free of ESPHome includes. Drawing functions are templates that only need `filled_rectangle(x, y, w, h, color)`, so they also compile on a computer.
 - Drawing must not change state: the driver may call the display lambda several times per frame.
-- The canvas is 160×80 (landscape). On page 1, the pet uses x < 132 and usage takes the rest.
+- The canvas is 160×80 in landscape and 80×160 in portrait (`tall()`). On page 1 in landscape, the pet uses x < 132 and usage takes the rest. In portrait, the pet stays above y = 127.
+- Every pet must fit in both, in every state.
+- `ORIENTATIONS` must match the options of the `Orientation` entity in `m5stick.yaml`. `side` follows the same order.
 - The font covers printable ASCII only. No accents in on-screen text.
 - A pet has six states, in this order: sleep, idle, busy, wait, party, heart. It must match `BuddyMood`.
 - `step()` runs every 200 ms. Animation speed depends on it.
@@ -62,7 +64,8 @@ Both topics are retained. If you change a field, update `claude-stick.sh` and `m
 - The panel needs `offset_width: 26`, `offset_height: 1`, `pad_width: 26`, `pad_height: 1`, `color_order: bgr` and `invert_colors: true`. Without the pads, ESPHome rejects the offsets.
 - The AXP192 powers the backlight. Without that component the screen stays dark. It is pinned to a commit, so review the code before updating it.
 - GPIO: A 37, B 39, LED 10 (inverted), IR 9 (unused), display 5, 13, 15, 18 and 23, I2C 21 and 22. Warnings about GPIO5, 10 and 15 are expected.
-- The original M5StickC has no buzzer. Early units may have an SH200Q motion sensor, which ESPHome does not support.
+- The original M5StickC has no buzzer. Early units may have an SH200Q motion sensor, which ESPHome does not support, so `orientation: auto` does not work on them.
+- The motion sensor (MPU6886) is only read when orientation is `auto`. With the USB port on the left, x is negative.
 
 ## Conventions
 

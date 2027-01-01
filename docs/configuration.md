@@ -13,6 +13,7 @@ vim m5stick.yaml
 | `off_after` | `1800000` | Time with no session before the screen turns off, in milliseconds. `1800000` is 30 minutes |
 | `show_clock` | `"true"` | `"false"` removes the clock page. With no session, the sleeping pet shows instead |
 | `keep_screen_on` | `"false"` | `"true"` never turns the screen off, and `off_after` is ignored |
+| `orientation` | `landscape` | Side of the screen that stays up. See [Orientation](#orientation) |
 | `timezone` | `America/Fortaleza` | Time zone of the clock, as a [TZ database name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) |
 
 Keep the quotes around the values that have them. Without the quotes in `show_clock` and `keep_screen_on`, the firmware does not compile.
@@ -29,7 +30,21 @@ For advanced users, environment variables read by `claude-stick.sh`:
 |---|---|---|
 | `CLAUDE_STICK_TOPIC` | `claude` | MQTT topic prefix. Also change it in `m5stick.yaml` and in the broker ACL |
 
-Home Assistant entities: `Brightness`, `Screen`, `Battery`, `Chip temperature` (well above room temperature), `Button A` and `Button B`.
+Home Assistant entities: `Brightness`, `Screen`, `Orientation`, `Battery`, `Chip temperature` (well above room temperature), `Button A` and `Button B`.
+
+## Orientation
+
+| Value | USB port |
+|---|---|
+| `landscape` | On the left |
+| `portrait` | At the bottom |
+| `landscape_flipped` | On the right |
+| `portrait_flipped` | At the top |
+| `auto` | Any side. The screen turns about 1 second after you turn the device |
+
+`auto` needs the device standing or leaning. Flat on a table, it keeps the last orientation. It is the only value that uses the motion sensor, which sleeps the rest of the time. Some early units have a motion sensor that ESPHome does not support, so use one of the other values on them.
+
+You can also change the `Orientation` entity in Home Assistant, without running `make deploy`. That choice is kept after a restart, until you change `orientation` in `m5stick.yaml`.
 
 ## Battery
 

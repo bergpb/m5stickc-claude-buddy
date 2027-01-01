@@ -1112,6 +1112,14 @@ static const uint8_t BUDDY_FONT[] = {0,0,0,0,0,0,0,95,0,0,0,7,0,7,0,20,127,20,12
 enum BuddyMood : uint8_t { M_SLEEP, M_IDLE, M_BUSY, M_WAIT, M_PARTY, M_HEART, M_COUNT };
 enum StickPage : uint8_t { PG_PET, PG_SESS, PG_CLOCK, PG_COUNT };
 
+// must match the options of the Orientation entity in m5stick.yaml
+static const char *const ORIENTATIONS[] = {"landscape", "portrait", "landscape_flipped", "portrait_flipped", "auto"};
+inline int orientation_index(const char *name) {
+  for (int i = 0; i < 5; i++)
+    if (strcmp(ORIENTATIONS[i], name) == 0) return i;
+  return 0;
+}
+
 struct Stick {
   // claude/state
   int total = 0, run = 0, wait = 0;
@@ -1135,6 +1143,9 @@ struct Stick {
   int n_ask = -1, n_heart = -1, n_done = -1;
   uint32_t blink_tick = -100;
   uint8_t flash = M_IDLE;
+  bool auto_turn = false;
+  uint8_t side = 0;  // where the USB port is, in the order of ORIENTATIONS: 0 left, 1 bottom, 2 right, 3 top
+  uint8_t turn_ticks = 0;
 
   void on_state(int t, int r, int w, uint32_t stamp, int ask, int heart, int done) {
     total = t; run = r; wait = w; ts = stamp;
@@ -1157,6 +1168,21 @@ struct Stick {
     screen = keep_screen_on || total > 0 || quiet < off_after;
   }
 
+  // o: index in ORIENTATIONS. auto starts from the current side
+  void orient(int o) {
+    auto_turn = o == 4;
+    if (!auto_turn) side = o;
+    turn_ticks = 0;
+  }
+  // call every 200 ms with the acceleration in m/s2, x along the short side of the screen and y along the long side.
+  // Turns after 1 s on the new side. Flat on a table, or halfway between two sides, nothing changes
+  void tilt(float x, float y) {
+    float a = std::fabs(x), b = std::fabs(y);
+    int want = a > b ? (x < 0 ? 0 : 2) : (y > 0 ? 1 : 3);
+    if (!(std::max(a, b) > 5 && std::max(a, b) > 1.5f * std::min(a, b)) || want == side) turn_ticks = 0;
+    else if (++turn_ticks >= 5) { side = want; turn_ticks = 0; }
+  }
+  bool tall() const { return side % 2; }
   int pages() const { return show_clock ? PG_COUNT : PG_CLOCK; }  // the clock is the last page
   void button_a() { if (wake()) page = (page + 1) % pages(); }
   void button_b() { if (wake()) { pet = (pet + 1) % BUDDY_COUNT; page = PG_PET; } }
@@ -1207,19 +1233,24 @@ template<class D, class C> void st_heart(D &it, int x, int y, int k, C c) {
 }
 inline int st_pct(float v) { return !(v > 0) ? 0 : v > 100 ? 100 : (int) (v + 0.5f); }
 
-template<class C, class D> void page_pet(D &it, const Stick &s, const Pal<C> &p) {
+template<class C, class D> void st_pet(D &it, const Stick &s, int cx, int top, int k) {
   const Buddy &b = BUDDIES[s.pet % BUDDY_COUNT];
-  uint8_t m = s.mood();
-  const BuddyState &st = b.st[m];
+  const BuddyState &st = b.st[s.mood()];
+  const int adv = (st.adv * k + 1) / 2;  // st.adv is for k = 2
   auto &f = st.frames[st.seq[(s.tick / st.div) % st.len]];
   for (int i = 0; i < 5; i++) {
     const char *l = f[i];
     int n = strlen(l);
     while (n && l[n - 1] == ' ') n--;
     while (n && *l == ' ') l++, n--;
-    st_text(it, 66 - n * st.adv / 2, st.y + i * 16, l, C(b.r, b.g, b.b), 2, st.adv, n);
+    st_text(it, cx - n * adv / 2, top + st.y * k / 2 + i * 8 * k, l, C(b.r, b.g, b.b), k, adv, n);
   }
-  int t = s.tick;
+}
+template<class C> C st_usage(const Pal<C> &p, int n) { return n >= 90 ? p.red : n >= 75 ? p.yel : p.white; }
+
+template<class C, class D> void page_pet(D &it, const Stick &s, const Pal<C> &p) {
+  st_pet<C>(it, s, 66, 0, 2);
+  int t = s.tick, m = s.mood();
   if (m == M_SLEEP) {
     int a = t % 16, z = (t + 8) % 16;
     st_text(it, 92 + a / 2, 18 - a, "z", p.dim);
@@ -1235,13 +1266,48 @@ template<class C, class D> void page_pet(D &it, const Stick &s, const Pal<C> &p)
   const float v[2] = {s.use5(), s.use7()};
   for (int i = 0; i < 2; i++) {
     int n = st_pct(v[i]);
-    C c = n >= 90 ? p.red : n >= 75 ? p.yel : p.white;
+    C c = st_usage(p, n);
     st_text(it, 135, 1 + i * 30, i ? "7d" : "5h", p.dim);
     snprintf(u, sizeof(u), "%2d", n);
     if (n > 99) st_text(it, 135, 15 + i * 30, u, c);
     else st_text(it, 135, 11 + i * 30, u, c, 2);
   }
   if (m == M_WAIT && t % 4 < 2) st_text(it, 135, 63, "!!", p.yel, 2);
+}
+
+// portrait, 80x160. The symbols stay around the pet
+template<class C, class D> void tall_pet(D &it, const Stick &s, const Pal<C> &p) {
+  st_pet<C>(it, s, 40, 50, 1);
+  int t = s.tick, m = s.mood();
+  if (m == M_SLEEP) {
+    int a = t % 16, z = (t + 8) % 16;
+    st_text(it, 54 + a / 2, 56 - a, "z", p.dim);
+    st_text(it, 62 + z / 2, 52 - z, "Z", p.white);
+  } else if (m == M_PARTY) {
+    const C cs[4] = {p.yel, p.grn, p.red, p.white};
+    // falls behind the pet: hidden between y 42 and 90, except at the edges
+    static const uint8_t X[12] = {8, 55, 30, 72, 18, 44, 1, 62, 36, 12, 50, 25};
+    for (int i = 0; i < 12; i++) {
+      int y = (i * 11 + t * 3) % 135 - 8;
+      if (y < 42 || y > 90 || X[i] < 3 || X[i] > 70) st_text(it, X[i], y, "*", cs[i % 4]);
+    }
+  } else if (m == M_HEART) {
+    // rise from the head of the pet
+    static const uint8_t X[4] = {14, 52, 33, 64};
+    for (int i = 0; i < 4; i++) st_heart(it, X[i], 34 - (i * 12 + t * 2) % 48, i % 2 ? 1 : 2, p.red);
+  } else if (m == M_WAIT && t % 4 < 2) {
+    st_text(it, 29, 30, "!!", p.yel, 2);
+  }
+  it.filled_rectangle(0, 127, 80, 33, p.blk);
+  it.filled_rectangle(0, 127, 80, 1, p.dark);
+  char u[8];
+  const float v[2] = {s.use5(), s.use7()};
+  for (int i = 0; i < 2; i++) {
+    int n = st_pct(v[i]);
+    st_text(it, 15 + i * 40, 132, i ? "7d" : "5h", p.dim);
+    snprintf(u, sizeof(u), "%2d", n);
+    st_text(it, (n > 99 ? 3 : 9) + i * 40, 142, u, st_usage(p, n), 2);
+  }
 }
 
 template<class C, class D> void page_sess(D &it, const Stick &s, const Pal<C> &p) {
@@ -1268,39 +1334,72 @@ template<class C, class D> void page_sess(D &it, const Stick &s, const Pal<C> &p
   st_right(it, 157, 58, u, p.white);
 }
 
+template<class C, class D> void tall_sess(D &it, const Stick &s, const Pal<C> &p) {
+  char u[16];
+  const int n[3] = {s.total, s.run, s.wait};
+  const char *const l[3] = {"total", "active", "waiting"};
+  const C c[3] = {p.white, s.run ? p.grn : p.dim, s.wait ? p.yel : p.dim};
+  for (int i = 0; i < 3; i++) {
+    snprintf(u, sizeof(u), "%d", std::min(std::max(n[i], 0), 99));
+    st_text(it, 6, 8 + i * 24, u, c[i], 2);
+    st_text(it, 34, 14 + i * 24, l[i], p.dim);
+  }
+  it.filled_rectangle(0, 82, 80, 1, p.dark);
+  st_text(it, 4, 93, s.model.empty() ? "-" : s.model.c_str(), p.white, 1, 0, std::min<int>(std::max<int>(s.model.size(), 1), 12));
+  snprintf(u, sizeof(u), "$%.2f", s.cost);
+  st_text(it, 4, 106, u, p.grn);
+  int k = st_pct(s.ctx);
+  C bar = k >= 85 ? p.red : k >= 70 ? p.yel : p.org;
+  st_text(it, 4, 124, "ctx", p.dim);
+  snprintf(u, sizeof(u), "%d%%", k);
+  st_right(it, 76, 124, u, p.white);
+  it.filled_rectangle(4, 136, 72, 10, p.dim);
+  it.filled_rectangle(5, 137, 70, 8, p.blk);
+  if (k) it.filled_rectangle(5, 137, 70 * k / 100, 8, bar);
+}
+
 template<class C, class D> void page_clock(D &it, const Stick &s, const Pal<C> &p) {
   static const char *const WE[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
   static const char *const ME[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
   char u[24];
-  if (s.now) {
+  const bool tall = s.tall();
+  const int w = tall ? 80 : 160, y = tall ? 131 : 65;  // y: battery
+  if (tall) {
+    snprintf(u, sizeof(u), "%02d", s.hour % 24);
+    st_text(it, 18, 16, s.now ? u : "--", s.now ? p.white : p.dim, 4);
+    snprintf(u, sizeof(u), "%02d", s.minute % 60);
+    st_text(it, 18, 54, s.now ? u : "--", s.now ? p.white : p.dim, 4);
+  } else if (s.now) {
     snprintf(u, sizeof(u), "%02d%c%02d", s.hour % 24, s.tick % 10 < 5 ? ':' : ' ', s.minute % 60);
     st_text(it, 10, 8, u, p.white, 5, 28);
-    snprintf(u, sizeof(u), "%s %d %s", WE[(s.wday + 6) % 7], s.mday % 32, ME[(s.month + 11) % 12]);
-    st_text(it, 80 - (int) strlen(u) * 3, 51, u, p.org);
   } else {
     st_text(it, 10, 8, "--:--", p.dim, 5, 28);
   }
+  if (s.now) {
+    snprintf(u, sizeof(u), "%s %d %s", WE[(s.wday + 6) % 7], s.mday % 32, ME[(s.month + 11) % 12]);
+    st_text(it, w / 2 - (int) strlen(u) * 3, tall ? 100 : 51, u, p.org);
+  }
   if (!std::isnan(s.bat)) {
     int n = st_pct(s.bat);
-    it.filled_rectangle(4, 65, 16, 9, p.dim);
-    it.filled_rectangle(5, 66, 14, 7, p.blk);
-    it.filled_rectangle(20, 67, 2, 5, p.dim);
-    if (n >= 10) it.filled_rectangle(6, 67, 12 * n / 100, 5, n < 20 ? p.red : p.grn);
+    it.filled_rectangle(4, y, 16, 9, p.dim);
+    it.filled_rectangle(5, y + 1, 14, 7, p.blk);
+    it.filled_rectangle(20, y + 2, 2, 5, p.dim);
+    if (n >= 10) it.filled_rectangle(6, y + 2, 12 * n / 100, 5, n < 20 ? p.red : p.grn);
     snprintf(u, sizeof(u), "%d%%", n);
-    st_text(it, 26, 66, u, p.white);
+    st_text(it, 26, y + 1, u, p.white);
   }
   if (!std::isnan(s.temp)) {
     snprintf(u, sizeof(u), "%dC", (int) s.temp);
-    st_right(it, 157, 66, u, p.dim);
+    st_right(it, w - 3, y + 1, u, p.dim);
   }
 }
 
 template<class C, class D> void stick_draw(D &it, const Stick &s) {
   const Pal<C> p;
   switch (s.page) {
-    case PG_SESS: page_sess<C>(it, s, p); break;
+    case PG_SESS: if (s.tall()) tall_sess<C>(it, s, p); else page_sess<C>(it, s, p); break;
     case PG_CLOCK: page_clock<C>(it, s, p); break;
-    default: page_pet<C>(it, s, p); return;
+    default: if (s.tall()) tall_pet<C>(it, s, p); else page_pet<C>(it, s, p); return;
   }
-  for (int i = 0; i < s.pages(); i++) it.filled_rectangle(70 + i * 8, 77, 3, 3, i == s.page ? p.white : p.dark);
+  for (int i = 0; i < s.pages(); i++) it.filled_rectangle((s.tall() ? 30 : 70) + i * 8, s.tall() ? 157 : 77, 3, 3, i == s.page ? p.white : p.dark);
 }
