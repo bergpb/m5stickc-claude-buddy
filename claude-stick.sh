@@ -42,6 +42,8 @@ hook() {
       elif .hook_event_name == "PermissionRequest" then
         # no hook tells when you approve, so this is a one-time alert and the session stays active
         (if $o.s == "idle" and $ag != "" then $o else busy end) + {ask: true, t: $now, tool: .tool_name, ag: $ag}
+        # a question ends when you answer it, so the alert can stay on until then
+        + (if .tool_name == "AskUserQuestion" then {s: "wait"} else {} end)
       elif .hook_event_name == "Notification" then
         if .notification_type == "permission_prompt" then $o    # PermissionRequest already alerted
         else {s: "wait", t0: ($o.t0 // $now)} end

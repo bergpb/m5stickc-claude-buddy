@@ -40,6 +40,8 @@ You can hide the clock page or keep the screen always on. See [Configuration](do
 
 When Claude asks for an approval, the red LED blinks 3 times and the pet shows "Needs you" for 6 seconds. The alert does not stay on, because Claude Code does not report when you approve.
 
+When Claude asks you a question with options to choose from, the alert stays on until you answer.
+
 When Claude is waiting for your next message, the LED keeps blinking until you answer.
 
 Usage numbers turn yellow at 75% and red at 90%. The context bar turns yellow at 70% and red at 85%.
