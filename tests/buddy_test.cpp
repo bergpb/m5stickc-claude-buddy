@@ -403,6 +403,72 @@ static void page_3() {
     }
 }
 
+static void offline() {
+  Device d;
+  d.state(2, 1, 1);
+  d.h5 = 62;
+  d.model = "Opus";
+  const Device before = d;
+  d.online = false;
+  d.pass(10);
+  CHECK(!d.offline() && d.mood() == M_WAIT);  // short drops do not count
+  d.pass(0.2);
+  CHECK(d.offline() && d.mood() == M_SLEEP);
+  int lit = 0;
+  for (int i = 0; i < 50; i++) { d.pass(0.2); lit += d.led(); }
+  CHECK(lit == 0);
+
+  const int at[PG_COUNT][2][2] = {{{134, 66}, {28, 30}}, {{134, 67}, {53, 104}}, {{69, 65}, {28, 114}}};
+  for (int page = 0; page < PG_COUNT; page++)
+    for (int side = 0; side < 2; side++) {
+      const int x = at[page][side][0], y = at[page][side][1];
+      Stick s = d, on = before;
+      s.page = on.page = page; s.side = on.side = side;
+      s.bat = on.bat = 100; s.temp = on.temp = 48; s.cost = on.cost = 99.99; s.hour = on.hour = 10;
+      View v(s), o(on);
+      // white letters on a red label with round corners
+      std::string label;
+      for (int i = 0; i < 3; i++)
+        for (char c : std::string("OF"))
+          for (int p = 0, same = 1; p < 35 && same; p++) {
+            same = (v.color(x + 3 + i * 6 + p % 5, y + 2 + p / 5) == WHITE) == (BUDDY_FONT[(c - 32) * 5 + p % 5] >> (p / 5) & 1);
+            if (p == 34 && same) label += c;
+          }
+      CHECK(label == "OFF");
+      CHECK(v.color(x + 11, y) == RED && v.color(x, y + 5) == RED && v.color(x + 22, y + 5) == RED && v.color(x, y) != RED);
+      // it does not cover anything from the page
+      int covered = 0;
+      for (int j = y; j < y + 11; j++) for (int i = x; i < x + 23; i++) covered += page != PG_PET && o.color(i, j) != 0;
+      CHECK(covered == 0);
+    }
+  // the pet and the old values are gray: only the label has a color
+  CHECK(View(d).text(135, 11, 2, 2) == "62");
+  for (int page = PG_PET; page <= PG_SESS; page++)
+    for (int side = 0; side < 2; side++) {
+      Stick s = d;
+      s.page = page; s.side = side;
+      View v(s);
+      int colored = 0;
+      for (int i = 0; i < (int) v.px.size(); i++) {
+        const int x = i % v.w - at[page][side][0], y = i / v.w - at[page][side][1], c = v.px[i];
+        if (x < 0 || x > 22 || y < 0 || y > 10) colored += (c >> 16) != (c & 255) || c > 0x828282;
+      }
+      CHECK(colored == 0);
+    }
+
+  d.online = true;
+  d.pass(0.2);
+  CHECK(!d.offline() && d.mood() == M_WAIT);
+
+  // turned on without a connection
+  Stick boot;
+  boot.online = false;
+  boot.step(9000, 0);
+  CHECK(!boot.offline());
+  boot.step(11000, 0);
+  CHECK(boot.offline());
+}
+
 static void limits() {
   // values at the limits, on every page and side: something is drawn, and nothing reads out of bounds (make test uses sanitizers)
   for (int page = 0; page < PG_COUNT; page++)
@@ -418,7 +484,7 @@ static void limits() {
 
 int main() {
   const std::pair<const char *, std::function<void()>> tests[] = {{"pets", pets}, {"moods", moods}, {"alerts", alerts}, {"clock and screen", clock_and_screen},
-    {"buttons", buttons}, {"pet name", pet_name}, {"orientation", orientation}, {"usage", usage}, {"page 1", page_1}, {"page 2", page_2}, {"page 3", page_3}, {"limits", limits}};
+    {"buttons", buttons}, {"pet name", pet_name}, {"orientation", orientation}, {"usage", usage}, {"page 1", page_1}, {"page 2", page_2}, {"page 3", page_3}, {"offline", offline}, {"limits", limits}};
   for (auto &[name, run] : tests) {
     int before = failures;
     run();

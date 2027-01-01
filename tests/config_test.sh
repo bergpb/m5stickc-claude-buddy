@@ -26,6 +26,7 @@ has "button B saves the pet" "id(saved_pet) = stick.pet;" "$(block 'name: "Butto
 has "Home Assistant saves the pet" "set_pet(id(saved_pet) = buddy_index(" "$(block 'name: "Pet"' 'switch:')"
 has "Home Assistant saves the orientation" "id(saved_orientation) = orientation_index(" "$(block 'name: "Orientation"' 'id: pet_select')"
 has "Home Assistant changes the orientation" "stick.orient(id(saved_orientation));" "$(block 'name: "Orientation"' 'id: pet_select')"
+has "the device knows when the broker is gone" "stick.online = id(broker).is_connected();" "$(block 'interval: 200ms' 'stick.step(')"
 for v in clock_after off_after; do
   ms=$(sed -n "s/^  $v: \"\([0-9]*\)\".*/\1/p" m5stick.yaml)
   same "$v: $ms is in milliseconds" yes "$([ "${ms:-0}" -ge 1000 ] && echo yes)"

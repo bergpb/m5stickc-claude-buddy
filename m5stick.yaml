@@ -60,6 +60,7 @@ time:
     timezone: ${timezone}
 
 mqtt:
+  id: broker
   broker: !secret mqtt_broker
   username: !secret mqtt_user
   password: !secret mqtt_password
@@ -211,6 +212,7 @@ interval:
           stick.wday = t.day_of_week; stick.mday = t.day_of_month; stick.month = t.month;
           stick.bat = id(battery).state;
           stick.temp = id(chip_temp).state;
+          stick.online = id(broker).is_connected();
           stick.step(millis(), t.is_valid() ? t.timestamp : 0);
           // the motion sensor is only used when orientation is auto, and sleeps the rest of the time
           static bool motion_on = true;
