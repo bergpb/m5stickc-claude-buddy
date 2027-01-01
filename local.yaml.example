@@ -1,0 +1,11 @@
+# Your options. Copy this file to local.yaml, which git ignores.
+# Write only what you want to change. The options are in docs/configuration.md.
+substitutions:
+  pet: cat
+  # timezone: Europe/Lisbon
+  # show_clock: "false"
+  # keep_screen_on: "true"
+  # orientation: portrait
+
+packages:
+  firmware: !include m5stick.yaml

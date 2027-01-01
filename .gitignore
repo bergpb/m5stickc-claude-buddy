@@ -2,3 +2,4 @@ secrets.yaml
 passwd
 .esphome/
 __pycache__/
+local.yaml
