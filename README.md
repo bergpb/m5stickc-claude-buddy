@@ -70,7 +70,7 @@ For the hearts, the 5 seconds count from the request, so they include the time y
 
 ![Pets](docs/images/pets.png)
 
-Press B to switch between the 24 pets. The name shows for 3 seconds. The device remembers the one you choose. You can also change it in `m5stick.yaml` or [in Home Assistant](docs/configuration.md#pet).
+Press B to switch between the 24 pets. The name shows for 3 seconds. The device remembers the one you choose. You can also change it in `local.yaml` or [in Home Assistant](docs/configuration.md#pet).
 
 ## Requirements
 
@@ -173,6 +173,7 @@ The broker has no TLS, over-the-air updates have no password, and the API that H
 | `claude-stick.sh` | Publishes Claude Code state to MQTT |
 | `kubernetes/` | MQTT broker for k3s with MetalLB, applied with kustomize |
 | `broker-secret.sh` | Generates the MQTT passwords (`make broker-secret`) |
+| `local.yaml.example` | Template for `local.yaml`, with your options |
 | `secrets.yaml.example` | Template for `secrets.yaml` |
 | `tests/` | Tests for the pets, the device logic and the hooks (`make test`) |
 | `Makefile` | Check, build and deploy commands. Run `make` to list them |

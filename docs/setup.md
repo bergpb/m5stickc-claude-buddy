@@ -89,10 +89,11 @@ Fill in these values and keep the quotes:
 | `mqtt_broker` | The `BROKER_IP` of the previous steps. A name also works if the M5StickC can resolve it |
 | `mqtt_password` | The password of the `stick` user. Already filled in if you ran `make broker-secret` |
 
-The clock uses the time zone of Fortaleza, Brazil. To change it, open this file and edit `timezone` at the top. See [Configuration](configuration.md).
+The clock uses the time zone of Fortaleza, Brazil. To change it, create this file and set `timezone` in it. See [Configuration](configuration.md) for the other options.
 
 ```bash
-vim m5stick.yaml
+cp -n local.yaml.example local.yaml
+vim local.yaml
 ```
 
 Connect the M5StickC to the computer with the USB cable and find its port:

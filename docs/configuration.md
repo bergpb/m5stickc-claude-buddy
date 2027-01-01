@@ -1,10 +1,13 @@
 # Configuration
 
-The options are at the top of `m5stick.yaml`. Open the file and edit them ([how to use vim](setup.md#editing-files-with-vim)):
+Your options go in `local.yaml`, so that updating the project does not touch them. Create the file and open it ([how to use vim](setup.md#editing-files-with-vim)). If it already exists, it is kept:
 
 ```bash
-vim m5stick.yaml
+cp -n local.yaml.example local.yaml
+vim local.yaml
 ```
+
+Under `substitutions`, write only the options that you want to change. The others keep the default from `m5stick.yaml`:
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -18,7 +21,7 @@ vim m5stick.yaml
 
 Keep the quotes around the values that have them. Without the quotes in `show_clock` and `keep_screen_on`, the firmware does not compile.
 
-Then send the changes to the M5StickC:
+Keep the `packages` lines, which load `m5stick.yaml`. Then send the changes to the M5StickC:
 
 ```bash
 make deploy
@@ -38,7 +41,7 @@ There are three ways to change the pet:
 
 - Press B on the device
 - Change the `Pet` entity in Home Assistant
-- Change `pet` in `m5stick.yaml` and run `make deploy`
+- Change `pet` in `local.yaml` and run `make deploy`
 
 The last change wins, and it is kept after a restart. Running `make deploy` without changing `pet` keeps the pet you chose on the device or in Home Assistant.
 
@@ -54,7 +57,7 @@ The last change wins, and it is kept after a restart. Running `make deploy` with
 
 `auto` needs the device standing or leaning. Flat on a table, it keeps the last orientation. It is the only value that uses the motion sensor, which sleeps the rest of the time. Some early units have a motion sensor that ESPHome does not support, so use one of the other values on them.
 
-You can also change the `Orientation` entity in Home Assistant, without running `make deploy`. That choice is kept after a restart, until you change `orientation` in `m5stick.yaml`.
+You can also change the `Orientation` entity in Home Assistant, without running `make deploy`. That choice is kept after a restart, until you change `orientation` in `local.yaml`.
 
 ## Battery
 
@@ -81,13 +84,13 @@ The device is made to stay on USB power. To protect the battery, it stops chargi
    ota_password: "YOUR_PASSWORD"
    ```
 
-2. Open `m5stick.yaml`:
+2. Open `local.yaml`, created as shown in [Configuration](#configuration):
 
    ```bash
-   vim m5stick.yaml
+   vim local.yaml
    ```
 
-   Add the `password` line under `ota:`, so that it looks like this:
+   Add these lines at the end. ESPHome then warns that it merged two `ota` configurations, which is expected:
 
    ```yaml
    ota:
@@ -121,17 +124,16 @@ The device is made to stay on USB power. To protect the battery, it stops chargi
    api_encryption_key: "YOUR_KEY"
    ```
 
-3. Open `m5stick.yaml`:
+3. Open `local.yaml`, created as shown in [Configuration](#configuration):
 
    ```bash
-   vim m5stick.yaml
+   vim local.yaml
    ```
 
-   Add the two `encryption` lines under `api:`, so that it looks like this:
+   Add these lines at the end:
 
    ```yaml
    api:
-     reboot_timeout: 0s
      encryption:
        key: !secret api_encryption_key
    ```

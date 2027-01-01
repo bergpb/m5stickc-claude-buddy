@@ -27,6 +27,9 @@ has "Home Assistant saves the pet" "set_pet(id(saved_pet) = buddy_index(" "$(blo
 has "Home Assistant saves the orientation" "id(saved_orientation) = orientation_index(" "$(block 'name: "Orientation"' 'id: pet_select')"
 has "Home Assistant changes the orientation" "stick.orient(id(saved_orientation));" "$(block 'name: "Orientation"' 'id: pet_select')"
 has "the device knows when the broker is gone" "stick.online = id(broker).is_connected();" "$(block 'interval: 200ms' 'stick.step(')"
+# ESPHome ignores an option with a wrong name, without any warning
+keys() { sed -n '/^substitutions:/,/^$/p' "$1" | grep -oP '^  (# )?\K\w+(?=: )' | sort; }
+same "options in local.yaml.example exist in m5stick.yaml" "" "$(comm -23 <(keys local.yaml.example) <(keys m5stick.yaml))"
 for v in clock_after off_after; do
   ms=$(sed -n "s/^  $v: \"\([0-9]*\)\".*/\1/p" m5stick.yaml)
   same "$v: $ms is in milliseconds" yes "$([ "${ms:-0}" -ge 1000 ] && echo yes)"
