@@ -6,13 +6,19 @@ Choose one. If you are not sure, use [Without Kubernetes](#without-kubernetes).
 
 - [With Kubernetes](#with-kubernetes), for experienced users who already have a cluster.
 - [Without Kubernetes](#without-kubernetes), to run Mosquitto directly on a Linux computer.
-- **A broker you already have**, such as a Mosquitto container or the Home Assistant add-on. Create the users `claude` and `stick` with the permissions listed in the `acl` section of `kubernetes/configmap.yaml`, then go to [Claude Code hooks](setup.md#claude-code-hooks).
+- **A broker you already have**, such as a Mosquitto container or the Home Assistant add-on. Create the users `claude` and `stick` with the permissions in the `/etc/mosquitto/acl` part of [Without Kubernetes](#without-kubernetes), then go to [Claude Code hooks](setup.md#claude-code-hooks).
 
 ## With Kubernetes
 
 You need `kubectl`, `openssl`, MetalLB and the `local-path` storage class that comes with k3s.
 
-Set `metallb.io/loadBalancerIPs` in `kubernetes/service.yaml` to a free address in your MetalLB pool. Then create the passwords:
+Open the Service file and set `metallb.io/loadBalancerIPs` to a free address in your MetalLB pool ([how to use vim](setup.md#editing-files-with-vim)):
+
+```bash
+vim kubernetes/service.yaml
+```
+
+That address is the `BROKER_IP` in the next steps. Then create the passwords:
 
 ```bash
 make broker-secret
@@ -26,15 +32,34 @@ This generates a random password for each user and saves them in three places:
 | `~/.config/mosquitto_pub` | User `claude`, used by this computer. A new file also gets the broker address |
 | `secrets.yaml` | User `stick`, used by the M5StickC. Also keeps the `claude` password as `mqtt_claude_password`, so you can look up both later |
 
-If the Secret already exists, nothing changes. To replace the passwords, run `make broker-secret ROTATE=1` and then `make deploy`, because the M5StickC cannot connect until it has the new one.
+If the Secret already exists, nothing changes.
 
-Now start the broker:
+Optionally, review what will be created:
 
 ```bash
-make broker-diff     # optional: review the changes first
+make broker-diff
+```
+
+Start the broker:
+
+```bash
 make broker-apply
-kubectl -n mqtt get pods             # must be 1/1 Running
-kubectl -n mqtt get svc mosquitto    # EXTERNAL-IP must not be <pending>
+```
+
+Check that it works. The pod must be `1/1 Running`, and `EXTERNAL-IP` must not be `<pending>`:
+
+```bash
+kubectl -n mqtt get pods
+kubectl -n mqtt get svc mosquitto
+```
+
+### Replacing the passwords
+
+Create new passwords, then update the M5StickC, because it cannot connect until it has the new one:
+
+```bash
+make broker-secret ROTATE=1
+make deploy
 ```
 
 ## Without Kubernetes
@@ -49,14 +74,19 @@ hostname -I
 
 It is usually the first one, such as `192.168.1.20`. Write it down: it replaces `BROKER_IP` in the next steps. The address must not change, so reserve it for this computer in the settings of your router.
 
-Create the two users. `sudo` may ask for the password of your computer. Then each command asks you to choose a password for that user. Use only letters and numbers, and write both down. Nothing shows on the screen while you type a password.
+Create two users, one command at a time. `sudo` may ask for the password of your computer. Then each command asks you to choose a password for that user. Use only letters and numbers, and write both down. Nothing shows on the screen while you type a password.
+
+The user `claude`, for the computer running Claude Code. The `-c` creates a new file and erases any users already in it:
 
 ```bash
-sudo mosquitto_passwd -c /etc/mosquitto/passwd claude    # used by the computer running Claude Code
-sudo mosquitto_passwd /etc/mosquitto/passwd stick        # used by the M5StickC
+sudo mosquitto_passwd -c /etc/mosquitto/passwd claude
 ```
 
-The `-c` in the first command creates a new file and erases any users already in it.
+The user `stick`, for the M5StickC:
+
+```bash
+sudo mosquitto_passwd /etc/mosquitto/passwd stick
+```
 
 Set what each user can do, and replace the Mosquitto configuration (if there is one already, it is kept as `mosquitto.conf.bak`). Copy the whole block at once, including the `EOF` lines:
 
@@ -80,7 +110,7 @@ persistence true
 persistence_location /var/lib/mosquitto/
 EOF
 
-sudo install -d -o mosquitto -g mosquitto /var/lib/mosquitto    # keeps the last state across restarts
+sudo install -d -o mosquitto -g mosquitto /var/lib/mosquitto
 sudo chown mosquitto:mosquitto /etc/mosquitto/passwd /etc/mosquitto/acl
 sudo chmod 640 /etc/mosquitto/passwd /etc/mosquitto/acl
 ```
@@ -90,7 +120,12 @@ Start the broker:
 ```bash
 sudo systemctl enable mosquitto
 sudo systemctl restart mosquitto
-systemctl status mosquitto    # must be active (running)
+```
+
+Check that it is running. The answer must be `active`:
+
+```bash
+systemctl is-active mosquitto
 ```
 
 If the computer has a firewall, open port 1883 for your local network. On Fedora:

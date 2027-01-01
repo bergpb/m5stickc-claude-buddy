@@ -1,6 +1,16 @@
 # Configuration
 
-These options are at the top of `m5stick.yaml`. Edit them with `vim m5stick.yaml` ([how to use vim](setup.md#editing-files-with-vim)), then run `make deploy`:
+The options are at the top of `m5stick.yaml`. Open the file and edit them ([how to use vim](setup.md#editing-files-with-vim)):
+
+```bash
+vim m5stick.yaml
+```
+
+Then send the changes to the M5StickC:
+
+```bash
+make deploy
+```
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -23,12 +33,80 @@ Home Assistant entities: `Brightness`, `Screen`, `Battery`, `Chip temperature` (
 
 - The broker has no TLS, so messages travel in plain text. They contain session counts, usage, cost and the model name, but no commands. Keep port 1883 inside your network.
 - The `claude` user can only publish, to `claude/#`. The `stick` user can read `claude/#`, and read and write its own `m5stick-claude/#`.
-- Over-the-air updates have no password by default. Add `password:` under `- platform: esphome` in `ota:` to require one.
-- The API that Home Assistant uses is not encrypted, so other devices on your network can connect to the M5StickC. To require a key, create one with `openssl rand -base64 32`, save it in `secrets.yaml` as `api_encryption_key`, and add the `encryption` lines below under `api:` in `m5stick.yaml`. Home Assistant then asks for the key.
+- Over-the-air updates have no password by default. See [Require a password for updates](#require-a-password-for-updates).
+- The API that Home Assistant uses is not encrypted, so other devices on your network can connect to the M5StickC. See [Require a key for the API](#require-a-key-for-the-api).
 
-  ```yaml
-  api:
-    reboot_timeout: 0s
-    encryption:
-      key: !secret api_encryption_key
-  ```
+### Require a password for updates
+
+1. Open `secrets.yaml`:
+
+   ```bash
+   vim secrets.yaml
+   ```
+
+   Add this line with a password of your choice:
+
+   ```yaml
+   ota_password: "YOUR_PASSWORD"
+   ```
+
+2. Open `m5stick.yaml`:
+
+   ```bash
+   vim m5stick.yaml
+   ```
+
+   Add the `password` line under `ota:`, so that it looks like this:
+
+   ```yaml
+   ota:
+     - platform: esphome
+       password: !secret ota_password
+   ```
+
+3. Send the change to the M5StickC:
+
+   ```bash
+   make deploy
+   ```
+
+### Require a key for the API
+
+1. Create a key and copy it:
+
+   ```bash
+   openssl rand -base64 32
+   ```
+
+2. Open `secrets.yaml`:
+
+   ```bash
+   vim secrets.yaml
+   ```
+
+   Add this line with the key:
+
+   ```yaml
+   api_encryption_key: "YOUR_KEY"
+   ```
+
+3. Open `m5stick.yaml`:
+
+   ```bash
+   vim m5stick.yaml
+   ```
+
+   Add the two `encryption` lines under `api:`, so that it looks like this:
+
+   ```yaml
+   api:
+     reboot_timeout: 0s
+     encryption:
+       key: !secret api_encryption_key
+   ```
+
+4. Send the change to the M5StickC. Home Assistant then asks for the key:
+
+   ```bash
+   make deploy
+   ```

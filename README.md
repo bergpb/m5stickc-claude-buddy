@@ -69,11 +69,16 @@ Press B to switch between the 18 pets. The device remembers the one you choose.
 
 The 5-hour and 7-day numbers need a Claude Pro or Max plan. They appear after the first response of a session.
 
-Install the computer tools from a terminal:
+Install the computer tools from a terminal. On Fedora:
 
 ```bash
-sudo dnf install git make mosquitto jq pipx vim                      # Fedora
-sudo apt install git make mosquitto mosquitto-clients jq pipx vim    # Debian or Ubuntu
+sudo dnf install git make mosquitto jq pipx vim
+```
+
+On Debian or Ubuntu:
+
+```bash
+sudo apt install git make mosquitto mosquitto-clients jq pipx vim
 ```
 
 If the case is opening or bulging, do not charge the device. The battery may be swollen.
@@ -109,7 +114,7 @@ cd m5stickc-claude-buddy
    make hooks
    ```
 
-   `make hooks` keeps your other hooks, but **replaces your current `statusLine`**, the status bar at the bottom of Claude Code. See [how to check that it works](docs/setup.md#claude-code-hooks).
+   `make hooks` keeps your other hooks, but **replaces your current `statusLine`**, the status bar at the bottom of Claude Code. See [how to check that it works](docs/setup.md#check-that-messages-arrive).
 3. **Firmware.** This is the program that runs on the M5StickC. Install ESPHome, the tool that builds it:
 
    ```bash
@@ -143,7 +148,7 @@ cd m5stickc-claude-buddy
    ```bash
    make deploy
    ```
-4. **Home Assistant (optional).** Add the device through the ESPHome integration.
+4. **Home Assistant (optional).** [Add the device](docs/setup.md#home-assistant-optional) through the ESPHome integration.
 
 ## Security
 
