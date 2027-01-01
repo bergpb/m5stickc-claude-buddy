@@ -26,8 +26,12 @@ esphome:
             id(file_orientation) = id(saved_orientation) = orientation_index("${orientation}");
           stick.orient(id(saved_orientation));
           id(orientation_select).publish_state(ORIENTATIONS[id(saved_orientation)]);
-          if (id(saved_pet) < 0) id(saved_pet) = buddy_index("${pet}");
+          // same for the pet. An update from a version without file_pet keeps the current one
+          int file = buddy_index("${pet}");
+          if (id(saved_pet) < 0 || (id(file_pet) >= 0 && id(file_pet) != file)) id(saved_pet) = file;
+          id(file_pet) = file;
           stick.pet = id(saved_pet);
+          id(pet_select).publish_state(BUDDIES[stick.pet].name);
 
 esp32:
   board: m5stick-c
@@ -79,6 +83,10 @@ mqtt:
 
 globals:
   - id: saved_pet
+    type: int
+    restore_value: true
+    initial_value: "-1"
+  - id: file_pet
     type: int
     restore_value: true
     initial_value: "-1"
@@ -148,6 +156,16 @@ select:
       - lambda: |-
           id(saved_orientation) = orientation_index(x.c_str());
           stick.orient(id(saved_orientation));
+  - platform: template
+    id: pet_select
+    name: "Pet"
+    optimistic: true
+    # must match the names in BUDDIES, in buddy.h
+    options: [axolotl, blob, cactus, capybara, cat, chonk, dragon, duck, ghost,
+              goose, mushroom, octopus, owl, penguin, rabbit, robot, snail, turtle,
+              alien, bat, bug, crab, frog, sprout]
+    set_action:
+      - lambda: id(saved_pet) = stick.pet = buddy_index(x.c_str());
 
 switch:
   - platform: axp192
@@ -172,6 +190,7 @@ binary_sensor:
       - lambda: |-
           stick.button_b();
           id(saved_pet) = stick.pet;
+          id(pet_select).publish_state(BUDDIES[stick.pet].name);
 
 output:
   - platform: gpio
