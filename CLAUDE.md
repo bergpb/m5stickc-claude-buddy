@@ -54,6 +54,7 @@ Both topics are retained. If you change a field, update `claude-stick.sh` and `m
 - Drawing must not change state: the driver may call the display lambda several times per frame.
 - The canvas is 160×80 in landscape and 80×160 in portrait (`tall()`). On page 1 in landscape, the pet uses x < 132 and usage takes the rest. In portrait, the pet stays above y = 127.
 - Every pet must fit in both, in every state.
+- Add new pets at the end of `BUDDIES`, because the device saves the position of the chosen pet. Then update `docs/images/pets.png` and the count in the README.
 - `ORIENTATIONS` must match the options of the `Orientation` entity in `m5stick.yaml`. `side` follows the same order.
 - The font covers printable ASCII only. No accents in on-screen text.
 - A pet has six states, in this order: sleep, idle, busy, wait, party, heart. It must match `BuddyMood`.
