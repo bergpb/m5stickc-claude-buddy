@@ -88,7 +88,28 @@ cd m5stickc-claude-buddy
 ```
 
 1. **MQTT broker.** This program passes messages from your computer to the device. Follow [MQTT broker](docs/broker.md) to set one up with Kubernetes, without it, or to use one you already have.
-2. **Claude Code hooks.** Put the broker address and the password of the `claude` user in [`~/.config/mosquitto_pub`](docs/setup.md#claude-code-hooks), then run `make hooks`. It keeps your other hooks, but **replaces your current `statusLine`**, the status bar at the bottom of Claude Code.
+2. **Claude Code hooks.** Open the file with the broker address and password. `vim` creates it if it does not exist yet:
+
+   ```bash
+   vim ~/.config/mosquitto_pub
+   ```
+
+   Press `i` and type these three lines, replacing the words in capitals. If you ran `make broker-secret`, they are already there:
+
+   ```
+   -h BROKER_IP
+   -u claude
+   -P PASSWORD_OF_THE_CLAUDE_USER
+   ```
+
+   Press `Esc`, type `:wq` and press `Enter` to save. Then protect the file and install the hooks:
+
+   ```bash
+   chmod 600 ~/.config/mosquitto_pub
+   make hooks
+   ```
+
+   `make hooks` keeps your other hooks, but **replaces your current `statusLine`**, the status bar at the bottom of Claude Code. See [how to check that it works](docs/setup.md#claude-code-hooks).
 3. **Firmware.** Install ESPHome, copy `secrets.yaml.example` to `secrets.yaml` and [fill it in](docs/setup.md#firmware). Then flash over USB with `make deploy DEVICE=/dev/ttyUSB0`. Later updates can go over Wi-Fi with `make deploy`.
 4. **Home Assistant (optional).** Add the device through the ESPHome integration.
 
