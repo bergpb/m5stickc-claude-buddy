@@ -30,7 +30,7 @@ esphome:
           int file = buddy_index("${pet}");
           if (id(saved_pet) < 0 || (id(file_pet) >= 0 && id(file_pet) != file)) id(saved_pet) = file;
           id(file_pet) = file;
-          stick.pet = id(saved_pet);
+          stick.pet = id(saved_pet) % BUDDY_COUNT;    // the list may be shorter than in the previous firmware
           id(pet_select).publish_state(BUDDIES[stick.pet].name);
 
 esp32:
