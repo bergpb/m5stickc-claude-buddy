@@ -62,7 +62,7 @@ For the hearts, the 5 seconds count from the request, so they include the time y
 
 ![Pets](docs/images/pets.png)
 
-Press B to switch between the 24 pets. The device remembers the one you choose.
+Press B to switch between the 24 pets. The device remembers the one you choose. You can also change it in `m5stick.yaml` or [in Home Assistant](docs/configuration.md#pet).
 
 ## Requirements
 

@@ -8,7 +8,7 @@ vim m5stick.yaml
 
 | Option | Default | Meaning |
 |---|---|---|
-| `pet` | `cat` | Pet used on the first boot. The [picture of the pets](images/pets.png) shows the names |
+| `pet` | `cat` | Pet on the screen. The [picture of the pets](images/pets.png) shows the names. See [Pet](#pet) |
 | `clock_after` | `60000` | Time with no session before the clock, in milliseconds. `60000` is 1 minute |
 | `off_after` | `1800000` | Time with no session before the screen turns off, in milliseconds. `1800000` is 30 minutes |
 | `show_clock` | `"true"` | `"false"` removes the clock page. With no session, the sleeping pet shows instead |
@@ -30,7 +30,17 @@ For advanced users, environment variables read by `claude-stick.sh`:
 |---|---|---|
 | `CLAUDE_STICK_TOPIC` | `claude` | MQTT topic prefix. Also change it in `m5stick.yaml` and in the broker ACL |
 
-Home Assistant entities: `Brightness`, `Screen`, `Orientation`, `Battery`, `Chip temperature` (well above room temperature), `Button A` and `Button B`.
+Home Assistant entities: `Brightness`, `Screen`, `Pet`, `Orientation`, `Battery`, `Chip temperature` (well above room temperature), `Button A` and `Button B`.
+
+## Pet
+
+There are three ways to change the pet:
+
+- Press B on the device
+- Change the `Pet` entity in Home Assistant
+- Change `pet` in `m5stick.yaml` and run `make deploy`
+
+The last change wins, and it is kept after a restart. Running `make deploy` without changing `pet` keeps the pet you chose on the device or in Home Assistant.
 
 ## Orientation
 
