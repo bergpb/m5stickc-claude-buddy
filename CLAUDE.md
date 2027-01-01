@@ -1,15 +1,16 @@
 # CLAUDE.md
 
-M5StickC (original, 80×160) that shows Claude Code status. Flow: Claude Code hooks → `claude-stick.sh` → MQTT → ESPHome firmware. See `README.md` for setup and usage.
+M5StickC (original, 80×160) that shows Claude Code status. Flow: Claude Code hooks → `claude-stick.sh` → MQTT → ESPHome firmware. See `README.md` for usage and `docs/` for setup.
 
 ## Files
 
 - `m5stick.yaml`: ESPHome config. Hardware, MQTT subscriptions, buttons, 200 ms loop.
 - `buddy.h`: header-only C++. License notices, pet frames, font, `Stick` state machine, drawing.
 - `claude-stick.sh`: `hook`, `status`, `install`, plus internal `publish` and `publish-usage`.
-- `kubernetes/`: broker manifests, one file per resource. Apply with kustomize (`-k`), and list new files in `kustomization.yaml`. The ACL is in `configmap.yaml` (`README.md` has a copy for setups without Kubernetes, so update both) and the LoadBalancer IP in `service.yaml`. The `mosquitto-auth` Secret is not in the manifests: `broker-secret.sh` creates it.
+- `kubernetes/`: broker manifests, one file per resource. Apply with kustomize (`-k`), and list new files in `kustomization.yaml`. The ACL is in `configmap.yaml` (`docs/broker.md` has a copy for setups without Kubernetes, so update both) and the LoadBalancer IP in `service.yaml`. The `mosquitto-auth` Secret is not in the manifests: `broker-secret.sh` creates it.
 - `broker-secret.sh`: generates the MQTT passwords and writes them to the Secret, `~/.config/mosquitto_pub` and `secrets.yaml`. Never print the passwords or pass them as command arguments.
 - `Makefile`: check, build and deploy shortcuts. `make` lists them.
+- `docs/*.md`: detailed guides, linked from the README: `broker.md`, `setup.md`, `configuration.md` (options and security) and `troubleshooting.md`.
 - `docs/images/`: README images, rendered from `buddy.h`.
 
 ## Commands
@@ -68,7 +69,7 @@ Both topics are retained. If you change a field, update `claude-stick.sh` and `m
 - Everything is in English: code comments, YAML ids, Home Assistant entity names, on-screen text and docs.
 - Renaming an entity changes its id in Home Assistant and breaks automations.
 - Never commit `secrets.yaml`, `passwd` or `.esphome/`.
-- If screens or controls change, update the images and the README.
+- If screens or controls change, update the images and the README. If options or entities change, update `docs/configuration.md`.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org): `type(scope): summary`, in lowercase and the imperative, with no period at the end.
   - Types: `feat`, `fix`, `docs`, `refactor`, `chore`.
   - Scopes (optional): `firmware` (`m5stick.yaml`, `buddy.h`), `hooks` (`claude-stick.sh`), `broker` (`kubernetes/`, `broker-secret.sh`).

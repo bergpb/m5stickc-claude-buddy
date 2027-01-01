@@ -1,0 +1,142 @@
+# Setup
+
+Set up the [MQTT broker](broker.md) first. Run every command below from the folder of this repository.
+
+## Editing files with vim
+
+Some steps ask you to edit a file with `vim`:
+
+1. Open the file with the command shown, such as `vim secrets.yaml`.
+2. Press `i` to start typing, and make your changes. Move with the arrow keys.
+3. Press `Esc`, type `:wq` and press `Enter` to save and exit. To exit without saving, type `:q!` instead.
+
+## Claude Code hooks
+
+Hooks are commands that Claude Code runs on its own. Here they send its status to the broker.
+
+Open the file with the broker address and password. `vim` creates it if it does not exist yet:
+
+```bash
+vim ~/.config/mosquitto_pub
+```
+
+Type these three lines, replacing the words in capitals. If you ran `make broker-secret`, they are already there, so only check that the `-h` line has your broker address:
+
+```
+-h BROKER_IP
+-u claude
+-P PASSWORD_OF_THE_CLAUDE_USER
+```
+
+Save, then protect the file and install the hooks:
+
+```bash
+chmod 600 ~/.config/mosquitto_pub
+make hooks
+```
+
+`make hooks` copies `claude-stick.sh` to `~/.claude/`, backs up `~/.claude/settings.json`, keeps your other hooks and **replaces your current `statusLine`**. If you change the script later, `make script` updates only the copy.
+
+The backup is `~/.claude/settings.json.bak-stick`. Running `make hooks` again overwrites it. To keep your original settings, copy the backup first:
+
+```bash
+cp ~/.claude/settings.json.bak-stick ~/.claude/settings.json.original
+```
+
+### Check that messages arrive
+
+Replace the words in capitals, run this command and leave it open:
+
+```bash
+mosquitto_sub -h BROKER_IP -u stick -P STICK_PASSWORD -t 'claude/#' -v
+```
+
+`STICK_PASSWORD` is the password you chose for the `stick` user. If you ran `make broker-secret`, it is the `mqtt_password` value in `secrets.yaml`.
+
+Then open a new Claude Code session in another terminal and send a message. **It works if a line starting with `claude/state` appears.** If you see `not authorised`, the password is wrong. Press `Ctrl+C` to stop the command.
+
+## Firmware
+
+The firmware is the program that runs on the M5StickC. Install ESPHome, the tool that builds it:
+
+```bash
+pipx install esphome
+pipx ensurepath
+```
+
+Close the terminal, open a new one and go back to the project folder. If the installation fails, see [Troubleshooting](troubleshooting.md).
+
+Create your settings file and open it. If the file already exists, it is kept:
+
+```bash
+cp -n secrets.yaml.example secrets.yaml
+vim secrets.yaml
+```
+
+Fill in these values and keep the quotes:
+
+| Setting | Value |
+|---|---|
+| `wifi_ssid` | Name of your Wi-Fi network. It must be a 2.4 GHz network |
+| `wifi_password` | Password of your Wi-Fi network |
+| `mqtt_broker` | The `BROKER_IP` of the previous steps. A name also works if the M5StickC can resolve it |
+| `mqtt_password` | The password of the `stick` user. Already filled in if you ran `make broker-secret` |
+
+The clock uses the time zone of Fortaleza, Brazil. To change it, open this file and edit `timezone` at the top. See [Configuration](configuration.md).
+
+```bash
+vim m5stick.yaml
+```
+
+Connect the M5StickC to the computer with the USB cable and find its port:
+
+```bash
+ls /dev/ttyUSB*
+```
+
+Flash it, which means copying the firmware to the device. Use the port from the last command:
+
+```bash
+make deploy DEVICE=/dev/ttyUSB0
+```
+
+The first time takes several minutes. The command ends by showing the logs. Press `Ctrl+C` to leave them.
+
+If you see `Permission denied`, run this command, restart the computer and try again:
+
+```bash
+sudo usermod -aG dialout $USER
+```
+
+**It works if the pet wakes up when you send a message to Claude Code.** If it does not, see [Troubleshooting](troubleshooting.md).
+
+Later updates can go over Wi-Fi, without the cable:
+
+```bash
+make deploy
+```
+
+If the computer does not find `m5stick-claude.local`, use the address of the M5StickC, shown in the list of connected devices of your router:
+
+```bash
+make deploy DEVICE=DEVICE_IP
+```
+
+To see the logs again:
+
+```bash
+make logs
+```
+
+To compile without uploading:
+
+```bash
+make build
+```
+
+## Home Assistant (optional)
+
+Everything on the screen works without it. Home Assistant adds brightness control, the battery level and the buttons as entities.
+
+1. In Home Assistant, open **Settings**, then **Devices & services**.
+2. If the M5StickC appears as discovered, select **Add**. Otherwise, select **Add integration**, choose **ESPHome** and type `m5stick-claude.local` or the address of the device as the host.

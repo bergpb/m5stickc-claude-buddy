@@ -1,4 +1,4 @@
-# Before applying, create the Secret with the passwords (see "MQTT broker" in README.md).
+# Before applying, create the Secret with the passwords (see docs/broker.md).
 apiVersion: v1
 kind: Namespace
 metadata:
