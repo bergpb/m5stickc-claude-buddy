@@ -31,10 +31,16 @@ It then tests the connection. If the address or the password is wrong, it asks a
 
 `make hooks` copies `claude-stick.sh` to `~/.claude/`, backs up `~/.claude/settings.json`, keeps your other hooks and **replaces your current `statusLine`**. If you change the script later, `make script` updates only the copy.
 
-The backup is `~/.claude/settings.json.bak-stick`. Running `make hooks` again overwrites it. To keep your original settings, copy the backup first:
+The backup is `~/.claude/settings.json.bak-stick`. Running `make hooks` again overwrites it. To keep your original settings, make a copy right after the first `make hooks`:
 
 ```bash
 cp ~/.claude/settings.json.bak-stick ~/.claude/settings.json.original
+```
+
+To remove the hooks and get your old `statusLine` back, restore that copy. Any change you made to the settings after installing the hooks is lost:
+
+```bash
+cp ~/.claude/settings.json.original ~/.claude/settings.json
 ```
 
 The address and the password are saved in `~/.config/mosquitto_pub`. To change them later, delete the file and run `make hooks` again:
