@@ -1126,6 +1126,7 @@ struct Stick {
   int hour = 0, minute = 0, wday = 1, mday = 1, month = 1;
   // settings
   uint32_t clock_after = 60000, off_after = 1800000;
+  bool show_clock = true, keep_screen_on = false;
   // internal
   int pet = 0;
   uint8_t page = PG_PET;
@@ -1152,11 +1153,12 @@ struct Stick {
     if (now && ts && now > ts + 43200) { total = run = wait = 0; }  // PC off for 12 h
     if (total > 0) busy_ms = ms;
     uint32_t quiet = std::min(ms - busy_ms, ms - touch_ms);
-    if (total == 0 && page != PG_CLOCK && quiet > clock_after) page = PG_CLOCK;
-    screen = total > 0 || quiet < off_after;
+    if (total == 0 && quiet > clock_after) page = show_clock ? PG_CLOCK : PG_PET;
+    screen = keep_screen_on || total > 0 || quiet < off_after;
   }
 
-  void button_a() { if (wake()) page = (page + 1) % PG_COUNT; }
+  int pages() const { return show_clock ? PG_COUNT : PG_CLOCK; }  // the clock is the last page
+  void button_a() { if (wake()) page = (page + 1) % pages(); }
   void button_b() { if (wake()) { pet = (pet + 1) % BUDDY_COUNT; page = PG_PET; } }
   bool wake() { bool on = screen; touch_ms = ms; screen = true; return on; }
   // approval requested: 3 blinks. Waiting for your next message: blinks until you answer
@@ -1300,5 +1302,5 @@ template<class C, class D> void stick_draw(D &it, const Stick &s) {
     case PG_CLOCK: page_clock<C>(it, s, p); break;
     default: page_pet<C>(it, s, p); return;
   }
-  for (int i = 0; i < PG_COUNT; i++) it.filled_rectangle(70 + i * 8, 77, 3, 3, i == s.page ? p.white : p.dark);
+  for (int i = 0; i < s.pages(); i++) it.filled_rectangle(70 + i * 8, 77, 3, 3, i == s.page ? p.white : p.dark);
 }
