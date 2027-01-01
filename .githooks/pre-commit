@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Runs the tests before a commit that changes what they cover. Turn on with: git config core.hooksPath .githooks
+git diff --cached --quiet -- buddy.h claude-stick.sh m5stick.yaml README.md Makefile tests && exit 0
+out=$(make test 2>&1) && echo "make test: ok" && exit 0
+echo "$out" | grep -v '^ok '
+echo "The tests failed, so nothing was committed."
+exit 1

@@ -9,6 +9,9 @@ M5StickC (original, 80×160) that shows Claude Code status. Flow: Claude Code ho
 - `claude-stick.sh`: `hook`, `status`, `install` (asks for the broker credentials if the file is missing), plus internal `publish` and `publish-usage`.
 - `kubernetes/`: broker manifests, one file per resource. Apply with kustomize (`-k`), and list new files in `kustomization.yaml`. The ACL is in `configmap.yaml` (`docs/broker.md` has a copy for setups without Kubernetes, so update both) and the LoadBalancer IP in `service.yaml`. The `mosquitto-auth` Secret is not in the manifests: `broker-secret.sh` creates it.
 - `broker-secret.sh`: generates the MQTT passwords and writes them to the Secret, `~/.config/mosquitto_pub` and `secrets.yaml`. Never print the passwords or pass them as command arguments.
+- `tests/`: `buddy_test.cpp` (pets, states, alerts, buttons, screen), `hooks_test.sh` (every hook event, `status` and `install`, with a fake `mosquitto_pub`) and `config_test.sh` (lists that must match between files, and lines of `m5stick.yaml` that only run on the device).
+- `.githooks/pre-commit`: runs `make test` before a commit. Each clone turns it on with `git config core.hooksPath .githooks`.
+- `.github/workflows/test.yml`: runs `make test` and shellcheck on every pull request and on `main`.
 - `Makefile`: check, build and deploy shortcuts. `make` lists them.
 - `docs/*.md`: detailed guides, linked from the README: `broker.md`, `setup.md`, `configuration.md` (options and security) and `troubleshooting.md`.
 - `docs/images/`: README images, rendered from `buddy.h`.
@@ -17,9 +20,12 @@ M5StickC (original, 80×160) that shows Claude Code status. Flow: Claude Code ho
 
 ```bash
 make check          # validate the config and the script
+make test           # run the tests, needs g++
 make build          # check, then compile
 make broker-diff    # review before applying
 ```
+
+Run `make test` after changing `buddy.h`, `claude-stick.sh` or `m5stick.yaml`. When a behavior changes, change or add its test too.
 
 Ask before running `make deploy`, `esphome run` or `upload` (writes to the device), `make broker-apply` or `kubectl apply`, `make broker-secret` (writes passwords, and `ROTATE=1` disconnects the device until it is flashed again), `make script` (replaces the installed script), or `make hooks` or `claude-stick.sh install` (edits `~/.claude/settings.json`).
 

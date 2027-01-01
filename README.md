@@ -166,7 +166,25 @@ The broker has no TLS, over-the-air updates have no password, and the API that H
 | `kubernetes/` | MQTT broker for k3s with MetalLB, applied with kustomize |
 | `broker-secret.sh` | Generates the MQTT passwords (`make broker-secret`) |
 | `secrets.yaml.example` | Template for `secrets.yaml` |
+| `tests/` | Tests for the pets, the device logic and the hooks (`make test`) |
 | `Makefile` | Check, build and deploy commands. Run `make` to list them |
+
+## Contributing
+
+Every pull request runs `make test`, which sends nothing to the device or the broker. To run it on your computer, install a C++ compiler:
+
+```bash
+# Fedora
+sudo dnf install gcc-c++ libasan libubsan
+# Debian, Ubuntu
+sudo apt install g++
+```
+
+To run it before each commit too:
+
+```bash
+git config core.hooksPath .githooks
+```
 
 ## Credits
 
