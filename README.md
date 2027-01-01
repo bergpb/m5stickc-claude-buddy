@@ -46,6 +46,8 @@ Press A to go to the next page. Pages also change on their own:
 | A session starts while the clock is showing | Goes back to page 1 |
 | 30 min with no session and no button press | Turns the screen off |
 
+You can hide the clock page or keep the screen always on. See [Configuration](#configuration).
+
 When Claude asks for an approval, the red LED blinks 3 times and the pet shows "Needs you" for 6 seconds. The alert does not stay on, because Claude Code does not report when you approve.
 
 When Claude is waiting for your next message, the LED keeps blinking until you answer.
@@ -246,6 +248,8 @@ At the top of `m5stick.yaml` (run `make deploy` after changing them):
 | `pet` | `cat` | Pet used on the first boot |
 | `clock_after` | `60000` | Milliseconds with no session before the clock |
 | `off_after` | `1800000` | Milliseconds with no session before the screen turns off |
+| `show_clock` | `"true"` | `"false"` removes the clock page. With no session, the sleeping pet shows instead |
+| `keep_screen_on` | `"false"` | `"true"` never turns the screen off, and `off_after` is ignored |
 | `timezone` | `America/Fortaleza` | Time zone of the clock, as a [TZ database name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) |
 
 Environment variables read by `claude-stick.sh`:

@@ -4,6 +4,8 @@ substitutions:
   pet: cat
   clock_after: "60000"     # ms with no session before showing the clock
   off_after: "1800000"     # ms with no session before turning the screen off
+  show_clock: "true"       # "false" removes the clock page (keep the quotes)
+  keep_screen_on: "false"  # "true" never turns the screen off (keep the quotes)
   timezone: America/Fortaleza    # TZ database name, for the clock
 
 esphome:
@@ -16,6 +18,8 @@ esphome:
       - lambda: |-
           stick.clock_after = ${clock_after};
           stick.off_after = ${off_after};
+          stick.show_clock = ${show_clock};
+          stick.keep_screen_on = ${keep_screen_on};
           if (id(saved_pet) < 0) id(saved_pet) = buddy_index("${pet}");
           stick.pet = id(saved_pet);
 
