@@ -8,6 +8,7 @@
 | `Could not connect` in `make hooks` | Check the address and the password. Then check that the broker is running and that port 1883 is open in its firewall, as shown in [MQTT broker](broker.md) |
 | `Lookup error` from `mosquitto_pub` | The broker name does not resolve. Use its IP address |
 | Clock stays at `--:--` | The M5StickC cannot reach the NTP servers. Allow UDP port 123, or set `servers` under `time` in `m5stick.yaml` |
+| `OFF` on the screen | The device cannot reach the broker. Check the Wi-Fi, that the broker is running, and `mqtt_broker`, `mqtt_user` and `mqtt_password` in `secrets.yaml` |
 | Usage stays at 0 | Wait for the first response, then [check that messages arrive](setup.md#check-that-messages-arrive) in `claude/usage` |
 | Pet never wakes up | Open a new Claude Code session, then [check that messages arrive](setup.md#check-that-messages-arrive) in `claude/state` |
 | Wrong colors or shifted image | Check `color_order`, `invert_colors` and `dimensions` against this repository |

@@ -46,6 +46,14 @@ When Claude finishes and waits for your next message, there is no alert. The pet
 
 Usage numbers turn yellow at 75% and red at 90%. The context bar turns yellow at 70% and red at 85%.
 
+### No connection
+
+![No connection](docs/images/offline.png)
+
+After 10 seconds without the MQTT broker, a red `OFF` label shows on every page, because the values may be old. The LED stops blinking too. Everything comes back when the device connects again.
+
+The device cannot tell when only your computer is offline.
+
 ### Orientation
 
 ![Portrait pages](docs/images/portrait.png)

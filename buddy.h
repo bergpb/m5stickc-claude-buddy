@@ -881,6 +881,7 @@ struct Stick {
   // device
   float bat = NAN, temp = NAN;
   uint32_t now = 0;
+  bool online = true;  // connected to the broker
   int hour = 0, minute = 0, wday = 1, mday = 1, month = 1;
   // settings
   uint32_t clock_after = 60000, off_after = 1800000;
@@ -889,7 +890,7 @@ struct Stick {
   int pet = 0;
   uint8_t page = PG_PET;
   bool screen = true;
-  uint32_t tick = 0, ms = 0, busy_ms = 0, touch_ms = 0, mood_until = 0, name_until = 0;
+  uint32_t tick = 0, ms = 0, busy_ms = 0, touch_ms = 0, mood_until = 0, name_until = 0, online_ms = 0;
   int n_ask = -1, n_heart = -1, n_done = -1;
   uint32_t blink_tick = -100;
   uint8_t flash = M_IDLE;
@@ -911,6 +912,7 @@ struct Stick {
   // call every 200 ms; epoch = 0 until the clock has synced
   void step(uint32_t millis, uint32_t epoch) {
     ms = millis; now = epoch; tick++;
+    if (online) online_ms = ms;
     if (now && ts && now > ts + 43200) { total = run = wait = 0; }  // PC off for 12 h
     if (total > 0) busy_ms = ms;
     uint32_t quiet = std::min(ms - busy_ms, ms - touch_ms);
@@ -939,13 +941,17 @@ struct Stick {
   // the name of the new pet shows for 3 s
   void set_pet(int p) { pet = p; page = PG_PET; name_until = ms + 3000; }
   bool wake() { bool on = screen; touch_ms = ms; screen = true; return on; }
+  // what is on the screen may be old. Short drops do not count
+  bool offline() const { return ms - online_ms > 10000; }
   // approval requested: 3 blinks. Waiting for an answer: blinks until you answer
   bool led() const {
+    if (offline()) return false;
     uint32_t n = tick - blink_tick;
     return n < 12 ? n % 4 < 2 : wait > 0 && tick % 5 == 0;
   }
 
   uint8_t mood() const {
+    if (offline()) return M_SLEEP;
     if (wait > 0) return M_WAIT;
     if ((int32_t) (mood_until - ms) > 0) return flash;
     if (run > 0) return M_BUSY;
@@ -990,10 +996,11 @@ template<class C, class D> void st_pet(D &it, const Stick &s, int cx, int top, i
   const BuddyState &st = b.st[s.mood()];
   const int adv = (st.adv * k + 1) / 2;  // st.adv is for k = 2
   auto &f = st.frames[st.seq[(s.tick / st.div) % st.len]];
+  const C c = s.offline() ? Pal<C>().dim : C(b.r, b.g, b.b);
   for (int i = 0; i < 5; i++) {
     const char *l = f[i];
     int n = strlen(l);
-    st_text(it, cx - n * adv / 2, top + i * 8 * k, l, C(b.r, b.g, b.b), k, adv, n);
+    st_text(it, cx - n * adv / 2, top + i * 8 * k, l, c, k, adv, n);
   }
 }
 template<class C, class D> void st_name(D &it, const Stick &s, int cx, int y, const Pal<C> &p) {
@@ -1153,12 +1160,29 @@ template<class C, class D> void page_clock(D &it, const Stick &s, const Pal<C> &
   }
 }
 
-template<class C, class D> void stick_draw(D &it, const Stick &s) {
-  const Pal<C> p;
+template<class C, class D> void st_page(D &it, const Stick &s, const Pal<C> &p) {
   switch (s.page) {
     case PG_SESS: if (s.tall()) tall_sess<C>(it, s, p); else page_sess<C>(it, s, p); break;
     case PG_CLOCK: page_clock<C>(it, s, p); break;
     default: if (s.tall()) tall_pet<C>(it, s, p); else page_pet<C>(it, s, p); return;
   }
   for (int i = 0; i < s.pages(); i++) it.filled_rectangle((s.tall() ? 30 : 70) + i * 8, s.tall() ? 157 : 77, 3, 3, i == s.page ? p.white : p.dark);
+}
+
+template<class C, class D> void st_off(D &it, int x, int y) {
+  const Pal<C> p;
+  for (int i = 0; i < 3; i++) it.filled_rectangle(x + i, y + 2 - i, 23 - 2 * i, 7 + 2 * i, p.red);  // round corners
+  st_text(it, x + 3, y + 2, "OFF", p.white);
+}
+
+template<class C, class D> void stick_draw(D &it, const Stick &s) {
+  Pal<C> p;
+  if (s.offline()) {
+    static const uint8_t AT[PG_COUNT][2][2] = {{{134, 66}, {28, 30}}, {{134, 67}, {53, 104}}, {{69, 65}, {28, 114}}};  // landscape, portrait
+    if (s.page != PG_CLOCK) { p.white = p.yel = p.grn = p.red = p.org = p.dim; p.dim = C(90, 90, 90); }  // old values in gray
+    st_page<C>(it, s, p);
+    st_off<C>(it, AT[s.page % PG_COUNT][s.tall()][0], AT[s.page % PG_COUNT][s.tall()][1]);
+  } else {
+    st_page<C>(it, s, p);
+  }
 }
