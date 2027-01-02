@@ -13,6 +13,7 @@ M5StickC (original, 80×160) that shows Claude Code status. Flow: Claude Code ho
 - `tests/`: `buddy_test.cpp` (pets, states, alerts, buttons, screen), `hooks_test.sh` (every hook event, `status` and `install`, with a fake `mosquitto_pub`) and `config_test.sh` (lists that must match between files, and lines of `m5stick.yaml` that only run on the device).
 - `.githooks/pre-commit`: runs `make test` before a commit. Each clone turns it on with `git config core.hooksPath .githooks`.
 - `.github/workflows/test.yml`: runs `make test` and shellcheck on every pull request and on `main`.
+- `.github/workflows/firmware.yml`: compiles the firmware with the example files when a pull request changes it. Update the ESPHome version there when you update yours.
 - `Makefile`: check, build and deploy shortcuts. `make` lists them.
 - `docs/*.md`: detailed guides, linked from the README: `broker.md`, `setup.md`, `configuration.md` (options and security) and `troubleshooting.md`.
 - `docs/images/`: README images, rendered from `buddy.h`.
